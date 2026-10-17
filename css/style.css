@@ -20,7 +20,9 @@ body {
 
 .hero {
     width: 50%;
-    background: linear-gradient(135deg, #3a4297, #6c58e0);
+    /* background: linear-gradient(135deg, #3a4297, #6c58e0); */
+    /* background: linear-gradient(135deg, #183f35, #2b6654); */
+    background:linear-gradient(150deg,#12183a,#2f5bea);
     color: white;
     padding: 60px 50px;
     display: flex;
