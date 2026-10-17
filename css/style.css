@@ -89,7 +89,7 @@ body {
     line-height: 1.6;
 }
 
-/* User Role Selection */
+
 .roles {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -110,7 +110,7 @@ body {
     font-size: 14px;
 }
 
-/* Input Fields */
+
 .field {
     margin-bottom: 18px;
 }
