@@ -150,8 +150,10 @@ a {
 }
 
 .content {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
   padding: 26px 28px 50px;
-  max-width: 1200px;
 }
 
 /* ---------- cards ---------- */
