@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Late Entry Management</title>
+  <link rel="stylesheet" href="css/late-entry.css">
+</head>
+<body>
+
+  <!-- left sidebar menu -->
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Main</div>
+      <a href="dashboard.html">🏠 Dashboard</a>
+      <a href="profile.html">👤 My Profile</a>
+      <a href="feed.html">💬 Community Feed</a>
+      <a href="notices.html">📢 Notice Board</a>
+
+    <div class="nav-label">Directory</div>
+      <a href="directory.html">🎓 Directories</a>
+
+    <div class="nav-label">Services</div>
+      <a href="dining.html">🍽️ Dining</a>
+      <a href="complaints.html">📝 Complaint Box</a>
+      <a href="payments.html">💳 Payments</a>
+      <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
+
+    <div class="nav-label">Management</div>
+      <a href="late-entry.html" class="active">🌙 Late Entry</a>
+      <a href="admin.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Account</div>
+      <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <!-- right side: top bar + page content -->
+  <div class="main">
+    <!-- top bar -->
+    <div class="topbar">
+      <h1>Late Entry Management</h1>
+      <div class="top-right">
+        <input class="search" placeholder="Search...">
+        <a href="notifications.html">🔔 4</a>
+        <div class="user">
+          <div class="avatar">M</div>
+          <div><b>Meghla</b><br><span class="muted">Student - Room 127</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- page content -->
+    <div class="content">
+      <div>
+  <div class="grid g-main">
+    <div class="card"><h2>Late Entry Records — October 2026
+        <select style="width:160px"><option>October 2026</option><option>September 2026</option></select></h2>
+      <table><thead><tr><th>Student</th><th>Reg No.</th><th>Room</th><th>Date</th><th>Entry Time</th><th>This Month</th></tr></thead><tbody>
+        <tr><td><b>Imran Hasan</b></td><td>2022331018</td><td>310</td><td>16 Oct</td><td>11:42 PM</td><td><span class="tag bad">4 — Limit exceeded</span></td></tr>
+        <tr><td><b>Rakib Ahmed</b></td><td>2021331042</td><td>214</td><td>14 Oct</td><td>11:15 PM</td><td><span class="tag warn">2 / 3</span></td></tr>
+        <tr><td><b>Arif Chowdhury</b></td><td>2022331007</td><td>105</td><td>12 Oct</td><td>10:58 PM</td><td><span class="tag ok">1 / 3</span></td></tr>
+        <tr><td><b>Tanvir Khan</b></td><td>2020331055</td><td>120</td><td>09 Oct</td><td>11:30 PM</td><td><span class="tag warn">3 / 3</span></td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <div class="card"><h2>🛡️ Security: Record Entry</h2>
+        <div class="field"><label>Registration Number</label><input placeholder="Search student…"></div>
+        <div class="field"><label>Entry Time</label><input type="time" value="23:10"></div>
+        <button class="btn block">Record Late Entry</button>
+        <p class="muted" style="margin-top:10px;font-size:13px">Entries after 10:30 PM are marked late. More than 3 late entries a month notifies the student and authority.</p></div>
+      <div class="card" style="background:#fee2e2"><b style="color:#dc2626">⚠ 1 student exceeded the monthly limit</b><p class="muted" style="margin-top:4px">Imran Hasan (4 late entries)</p></div>
+    </div>
+  </div>
+</div>
+    </div>
+  </div>
+
+</body>
+</html>
