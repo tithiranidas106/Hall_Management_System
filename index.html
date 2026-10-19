@@ -16,27 +16,56 @@
  
   </section>
   <section class="form">
-    <form class="box" onsubmit="event.preventDefault();location.href='dashboard.html'">
+    <form class="box" id="loginForm">
       <h2>Welcome back</h2>
       <p class="muted">Log in to your HallEase account</p>
-      <div class="roles">
-        <label><input type="radio" name="role" checked><span> Student</span></label>
-        <label><input type="radio" name="role"><span>Provost</span></label>
-        <label><input type="radio" name="role"><span>Staff</span></label>
-        <label><input type="radio" name="role"><span> Security</span></label>
-      </div>
-      <div class="field">
-    <label>Registration Number /ID</label>
-    <input placeholder="Enter your registration number or ID" required>
+
+<div class="roles">
+    <label>
+        <input type="radio" name="role" value="student" checked>
+        <span>Student</span>
+    </label>
+
+    <label>
+        <input type="radio" name="role" value="provost">
+        <span>Provost</span>
+    </label>
+
+    <label>
+        <input type="radio" name="role" value="staff">
+        <span>Staff</span>
+    </label>
+
+    <label>
+        <input type="radio" name="role" value="security">
+        <span>Security</span>
+    </label>
+</div>
+<div class="field">
+    <label id="firstLabel">Registration Number / ID</label>
+    <input
+        type="text"
+        id="firstInput"
+        placeholder="Enter your registration number or ID"
+        required
+    >
 </div>
 
 <div class="field">
-    <label>Password</label>
-    <input type="password" placeholder="Enter your password" required>
+    <label id="secondLabel">Password</label>
+    <input
+        type="password"
+        id="secondInput"
+        placeholder="Enter your password"
+        required
+    >
 </div>
+
       <button class="btn block" type="submit">Login</button>
       <p class="muted" style="margin-top:16px;text-align:center">New student? <a href="register.html" style="color:#2f5bea;font-weight:600">Create an account</a></p>
     </form>
   </section>
 </div>
+<script src="js/script.js"></script>
+    
 </body></html>
