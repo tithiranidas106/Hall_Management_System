@@ -1,0 +1,336 @@
+/* ---------- basic reset ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f4f6fb;
+  color: #1c2333;
+  font-size: 15px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- sidebar (left menu) ---------- */
+.sidebar {
+  width: 240px;
+  background: #12183a;
+  color: #c9d1f0;
+  padding: 20px 14px;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  overflow-y: auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  font-weight: bold;
+  font-size: 20px;
+  padding: 4px 8px 22px;
+}
+
+.logo .mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #2f5bea;
+  text-align: center;
+  line-height: 34px;
+}
+
+.nav-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #6f7aa8;
+  padding: 14px 10px 6px;
+}
+
+.sidebar a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 8px;
+  margin-bottom: 2px;
+}
+
+.sidebar a:hover {
+  background: #1d2554;
+}
+
+/* the page we are currently on */
+.sidebar a.active {
+  background: #2f5bea;
+  color: white;
+}
+
+.sidebar .badge {
+  float: right;
+  background: #dc2626;
+  color: white;
+  border-radius: 20px;
+  font-size: 11px;
+  padding: 0 7px;
+}
+
+/* ---------- right side of the page ---------- */
+.main {
+  margin-left: 240px;
+}
+
+/* top bar */
+.topbar {
+  height: 70px;
+  background: white;
+  border-bottom: 1px solid #e4e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+}
+
+.topbar h1 {
+  font-size: 19px;
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.search {
+  background: #f4f6fb;
+  border: 1px solid #e4e8f0;
+  border-radius: 20px;
+  padding: 7px 14px;
+  width: 240px;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* round circle with initials */
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2f5bea;
+  color: white;
+  text-align: center;
+  line-height: 36px;
+  font-weight: bold;
+}
+
+.avatar.sm {
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  font-size: 12px;
+}
+
+.avatar.lg {
+  width: 96px;
+  height: 96px;
+  line-height: 96px;
+  font-size: 34px;
+}
+
+.content {
+  padding: 26px 28px 50px;
+  max-width: 1200px;
+}
+
+/* ---------- cards ---------- */
+.card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.card h2 {
+  font-size: 16px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ---------- grid (columns) ---------- */
+.grid {
+  display: grid;
+  gap: 18px;
+}
+
+.g2 { grid-template-columns: 1fr 1fr; }
+.g3 { grid-template-columns: 1fr 1fr 1fr; }
+.g4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.g-main { grid-template-columns: 2fr 1fr; }   /* big left, small right */
+
+/* small box with a number (like "Total Students") */
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.stat .ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #e8eeff;
+  text-align: center;
+  line-height: 46px;
+  font-size: 22px;
+}
+
+.stat b {
+  font-size: 24px;
+  display: block;
+}
+
+.stat small {
+  color: #6b7488;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-block;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  background: #2f5bea;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.btn:hover {
+  background: #2347c0;
+}
+
+.btn.ghost {
+  background: white;
+  color: #1c2333;
+  border: 1px solid #e4e8f0;
+}
+
+.btn.sm {
+  padding: 5px 11px;
+  font-size: 13px;
+}
+
+.btn.block {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+/* ---------- small colored labels ---------- */
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.tag.ok   { background: #dcfce7; color: #16a34a; }   /* green  */
+.tag.warn { background: #fef3c7; color: #d97706; }   /* yellow */
+.tag.bad  { background: #fee2e2; color: #dc2626; }   /* red    */
+.tag.info { background: #e8eeff; color: #2f5bea; }   /* blue   */
+
+/* ---------- tables ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #6b7488;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e4e8f0;
+}
+
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e4e8f0;
+}
+
+/* ---------- forms ---------- */
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccd2e0;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #2f5bea;
+  outline: none;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+/* ---------- small helper classes ---------- */
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.wrap   { flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted  { color: #6b7488; }
+
+/* ---------- progress bar ---------- */
+.progress {
+  height: 8px;
+  background: #e4e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.progress div {
+  height: 100%;
+  background: #2f5bea;
+}
+
+/* ---------- mobile screen ---------- */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+  .g2, .g3, .g4, .g-main, .auth { grid-template-columns: 1fr; }
+  .auth .hero { display: none; }
+  .search { display: none; }
+}
