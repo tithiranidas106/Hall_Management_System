@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Dashboard</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+  <!-- left sidebar menu -->
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="active">🏠 Dashboard</a>
+      <a href="profile.html">👤 My Profile</a>
+      <a href="feed.html">💬 Community Feed</a>
+      <a href="notices.html">📢 Notice Board</a>
+
+    <div class="nav-label">Directory</div>
+      <a href="directory.html">🎓 Directories</a>
+
+    <div class="nav-label">Services</div>
+      <a href="dining.html">🍽️ Dining</a>
+      <a href="complaints.html">📝 Complaint Box</a>
+      <a href="payments.html">💳 Payments</a>
+      <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
+
+    <div class="nav-label">Management</div>
+      <a href="late-entry.html">🌙 Late Entry</a>
+      <a href="admin.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Account</div>
+      <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <!-- right side: top bar + page content -->
+  <div class="main">
+    <!-- top bar -->
+    <div class="topbar">
+      <h1>Dashboard</h1>
+      <div class="top-right">
+        <input class="search" placeholder="Search...">
+        <a href="notifications.html">🔔 4</a>
+        <div class="user">
+          <div class="avatar">T</div>
+          <div><b>Tithi</b><br><span class="muted"><small>Student - Room 214</small></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- page content -->
+    <div class="content">
+      <div>
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="card stat" style="margin:0"><div class="ico">💳</div><div><b>৳ 2,400</b><small>Due this month</small></div></div>
+    <div class="card stat" style="margin:0"><div class="ico" style="background:#dcfce7">✅</div><div><b>৳ 12,600</b><small>Total paid</small></div></div>
+    <div class="card stat" style="margin:0"><div class="ico" style="background:#fef3c7">📝</div><div><b>2</b><small>Open complaints</small></div></div>
+    <div class="card stat" style="margin:0"><div class="ico" style="background:#fee2e2">🌙</div><div><b>2 / 3</b><small>Late entries this month</small></div></div>
+  </div>
+
+  <div class="grid g-main">
+    <div>
+      <div class="card"><h2>Latest Notices <a href="notices.html" class="btn sm ghost">View all</a></h2>
+        <div class="list-item"><div class="ico">📢</div><div><b>Hall Fee Deadline Extended </b><div class="muted">Provost Office · 15 Oct 2026</div></div></div>
+        <div class="list-item"><div class="ico">📢</div><div><b>Water Tank Cleaning on Sunday</b><div class="muted">Hall Authority · 13 Oct 2026</div></div></div>
+        <div class="list-item"><div class="ico">📢</div><div><b>Hall Cultural Night Registration</b><div class="muted">Provost Office · 10 Oct 2026</div></div></div>
+      </div>
+      <div class="card"><h2>Community Highlights <a href="feed.html" class="btn sm ghost">Open feed</a></h2>
+        <div class="list-item"><div class="avatar sm">M</div><div><b>Meghla</b> is selling a study table <span class="price">৳ 1,800</span></div></div>
+        <div class="list-item"><div class="avatar sm">T</div><div><b>Tithi</b> posted in Lost &amp; Found: black umbrella near dining</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2>Today's Menu <a href="dining.html" class="btn sm ghost">Details</a></h2>
+        <div class="list-item" style="justify-content:space-between"><span>🌅 Breakfast</span><span class="muted">Ruti, Egg, Tea</span></div>
+        <div class="list-item" style="justify-content:space-between"><span>☀️ Lunch</span><span class="muted">Rice, Chicken</span></div>
+        <div class="list-item" style="justify-content:space-between"><span>🌙 Dinner</span><span class="muted">Khichuri, Rice</span></div>
+      </div>
+      <div class="card"><h2>Notifications</h2>
+        <div class="list-item">🔔 <span>Payment due: Hall Fee</span></div>
+        <div class="list-item">💬 <span>Nusrat commented on your post</span></div>
+        <div class="list-item">✅ <span>Complaint #112 resolved</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+    </div>
+  </div>
+
+</body>
+</html>
