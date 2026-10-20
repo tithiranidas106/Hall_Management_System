@@ -16,56 +16,70 @@
  
   </section>
   <section class="form">
-    <form class="box" id="loginForm">
-      <h2>Welcome back</h2>
-      <p class="muted">Log in to your HallEase account</p>
 
-<div class="roles">
-    <label>
-        <input type="radio" name="role" value="student" checked>
-        <span>Student</span>
-    </label>
+<form class="box" id="loginForm">
+    <h2>Welcome back</h2>
+    <p class="muted">Log in to your HallEase account</p>
 
-    <label>
-        <input type="radio" name="role" value="provost">
-        <span>Provost</span>
-    </label>
+    <div class="roles">
+        <label>
+            <input type="radio" name="role" value="student" checked>
+            <span>Student</span>
+        </label>
 
-    <label>
-        <input type="radio" name="role" value="staff">
-        <span>Staff</span>
-    </label>
+        <label>
+            <input type="radio" name="role" value="provost">
+            <span>Provost</span>
+        </label>
 
-    <label>
-        <input type="radio" name="role" value="security">
-        <span>Security</span>
-    </label>
-</div>
-<div class="field">
-    <label id="firstLabel">Registration Number / ID</label>
-    <input
-        type="text"
-        id="firstInput"
-        placeholder="Enter your registration number or ID"
-        required
-    >
-</div>
+        <label>
+            <input type="radio" name="role" value="staff">
+            <span>Staff</span>
+        </label>
 
-<div class="field">
-    <label id="secondLabel">Password</label>
-    <input
-        type="password"
-        id="secondInput"
-        placeholder="Enter your password"
-        required
-    >
-</div>
+        <label>
+            <input type="radio" name="role" value="security">
+            <span>Security</span>
+        </label>
+    </div>
 
-      <button class="btn block" type="submit">Login</button>
-      <p class="muted" style="margin-top:16px;text-align:center">New student? <a href="register.html" style="color:#2f5bea;font-weight:600">Create an account</a></p>
-    </form>
+    <div class="field">
+        <label>Registration Number / ID</label>
+        <input type="text" placeholder="Enter your registration number or ID" required>
+    </div>
+
+    <div class="field">
+        <label>Password</label>
+        <input type="password" placeholder="Enter your password" required>
+    </div>
+
+    <button class="btn block" type="submit">Login</button>
+
+    <p class="muted" style="margin-top:16px;text-align:center">
+        New student?
+        <a href="register.html" style="color:#2f5bea;font-weight:600">
+            Create an account
+        </a>
+    </p>
+</form>
+
   </section>
 </div>
-<script src="js/script.js"></script>
-    
-</body></html>
+<script>
+document.getElementById("loginForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const role = document.querySelector('input[name="role"]:checked').value;
+
+    const pages = {
+        student: "dashboard.html",
+        provost: "admin_dashboard.html",
+        staff: "directory.html",
+        security: "late-entry.html"
+    };
+
+    window.location.href = pages[role];
+});
+</script>
+</body>
+</html>
