@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Staff — Tasks & Directory</title>
+  <link rel="stylesheet" href="css/staff.css">
+</head>
+<body>
+
+  <!-- left sidebar menu -->
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Staff</div>
+    <a href="staff.html" class="active">🛠️ My Tasks & Directory</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <!-- right side: top bar + page content -->
+  <div class="main">
+    <div class="topbar">
+      <h1>Staff — Tasks & Directory</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">AK</div>
+          <div>
+            <b>Abdul Karim</b><br>
+            <span class="muted">Staff · Electrician</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- page content -->
+    <div class="content">
+      <div class="grid g-main">
+
+        <div class="card">
+          <h2>📋 My Assigned Tasks</h2>
+
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Complaint</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tasks"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>🛠️ Staff Directory</h2>
+          <div id="dir"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  var tasks = [
+    {
+      id: 118,
+      title: "Fan not working",
+      place: "Room 214",
+      status: "In Progress",
+      previousStatus: null
+    },
+    {
+      id: 122,
+      title: "Tube light flickering",
+      place: "Corridor, 2nd floor",
+      status: "Pending",
+      previousStatus: null
+    },
+    {
+      id: 110,
+      title: "Socket repair",
+      place: "Room 120",
+      status: "Resolved",
+      previousStatus: null
+    }
+  ];
+
+  var staff = [
+    ["Abdul Karim", "Electrician", "01811-222001"],
+    ["Jamal Mia", "Plumber", "01811-222002"],
+    ["Salma Khatun", "Cleaner", "01811-222003"],
+    ["Rahim Sheikh", "Security Guard", "01811-222004"]
+  ];
+
+  function cls(status) {
+    return status === "Pending"
+      ? "bad"
+      : status === "In Progress"
+      ? "warn"
+      : "ok";
+  }
+
+  // Display all tasks
+  function showTasks() {
+    var html = "";
+
+    tasks.forEach(function (task, index) {
+      var action = "";
+
+      if (task.status === "Pending") {
+        action =
+          "<button class='btn sm' onclick='setStatus(" +
+          index +
+          ", \"In Progress\")'>Start</button>";
+      } else if (task.status === "In Progress") {
+        action =
+          "<button class='btn sm' onclick='setStatus(" +
+          index +
+          ", \"Resolved\")'>Mark Done</button>";
+      }
+
+      // Add Undo when a previous status is available
+      if (task.previousStatus !== null) {
+        action +=
+          (action ? " " : "") +
+          "<button class='btn sm ghost undo-btn' onclick='undoStatus(" +
+          index +
+          ")'>Undo</button>";
+      }
+
+      if (action === "") {
+        action = "—";
+      }
+
+      html +=
+        "<tr>" +
+          "<td>" + task.id + "</td>" +
+          "<td><b>" + task.title + "</b></td>" +
+          "<td>" + task.place + "</td>" +
+          "<td><span class='tag " + cls(task.status) + "'>" +
+            task.status +
+          "</span></td>" +
+          "<td><div class='actions'>" + action + "</div></td>" +
+        "</tr>";
+    });
+
+    document.getElementById("tasks").innerHTML = html;
+  }
+
+  // Change status and save the previous status
+  function setStatus(index, newStatus) {
+    var task = tasks[index];
+
+    task.previousStatus = task.status;
+    task.status = newStatus;
+
+    showTasks();
+  }
+
+  // Undo the most recent status change
+  function undoStatus(index) {
+    var task = tasks[index];
+
+    if (task.previousStatus === null) {
+      return;
+    }
+
+    task.status = task.previousStatus;
+    task.previousStatus = null;
+
+    showTasks();
+  }
+
+  // Display staff directory
+  var directoryHtml = "";
+
+  staff.forEach(function (person) {
+    var initials = person[0]
+      .split(" ")
+      .map(function (word) {
+        return word[0];
+      })
+      .join("");
+
+    directoryHtml +=
+      "<div class='list-item'>" +
+        "<div class='avatar sm'>" + initials + "</div>" +
+        "<div>" +
+          "<b>" + person[0] + "</b>" +
+          "<div class='muted'>" +
+            person[1] + " · " + person[2] +
+          "</div>" +
+        "</div>" +
+      "</div>";
+  });
+
+  document.getElementById("dir").innerHTML = directoryHtml;
+
+  // Initial rendering
+  showTasks();
+</script>
+
+</body>
+</html>
