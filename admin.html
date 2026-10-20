@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Admin Dashboard</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- left sidebar menu -->
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Main</div>
+      <a href="dashboard.html">🏠 Dashboard</a>
+      <a href="profile.html">👤 My Profile</a>
+      <a href="feed.html">💬 Community Feed</a>
+      <a href="notices.html">📢 Notice Board</a>
+
+    <div class="nav-label">Directory</div>
+      <a href="directory.html">🎓 Directories</a>
+
+    <div class="nav-label">Services</div>
+      <a href="dining.html">🍽️ Dining</a>
+      <a href="complaints.html">📝 Complaint Box</a>
+      <a href="payments.html">💳 Payments</a>
+      <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
+
+    <div class="nav-label">Management</div>
+      <a href="late-entry.html">🌙 Late Entry</a>
+      <a href="admin.html" class="active">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Account</div>
+      <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <!-- right side: top bar + page content -->
+  <div class="main">
+    <!-- top bar -->
+    <div class="topbar">
+      <h1>Admin Dashboard</h1>
+      <div class="top-right">
+        <input class="search" placeholder="Search...">
+        <a href="notifications.html">🔔 4</a>
+        <div class="user">
+          <div class="avatar">D</div>
+          <div><b>dr.dilara</b><br><span class="muted">Administrator</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- page content -->
+    <div class="content">
+      <div>
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="card stat" style="margin:0"><div class="ico">🎓</div><div><b>486</b><small>Total Students</small></div></div>
+    <div class="card stat" style="margin:0"><div class="ico" style="background:#f3e8ff">💬</div><div><b>1,284</b><small>Total Posts</small></div></div>
+    <div class="card stat" style="margin:0"><div class="ico" style="background:#fef3c7">📝</div><div><b>73</b><small>Complaints (12 open)</small></div></div>
+    <div class="card stat" style="margin:0"><div class="ico" style="background:#fee2e2">🌙</div><div><b>31</b><small>Late entries this month</small></div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h2>💳 Payment Information</h2>
+      <div class="row" style="margin-bottom:6px"><span>Collected</span><span class="spacer"></span><b>৳ 18,40,000</b></div>
+      <div class="progress" style="height:12px"><div style="width:78%"></div></div>
+      <div class="row" style="margin-top:8px"><span class="tag ok">78% collected</span><span class="spacer"></span><span class="tag bad">Due ৳ 5,20,000</span></div>
+      <h2 style="margin-top:24px">Monthly Collection</h2>
+      <div class="bars" style="margin-bottom:30px">
+        <div style="height:55%"><span>May</span></div><div style="height:70%"><span>Jun</span></div><div style="height:48%"><span>Jul</span></div>
+        <div style="height:85%"><span>Aug</span></div><div style="height:100%"><span>Sep</span></div><div style="height:78%"><span>Oct</span></div></div>
+    </div>
+    <div>
+      <div class="card"><h2>🌙 Recent Late Entries</h2>
+        <div class="list-item"><div class="avatar sm">IH</div><div><b>Imran Hasan</b><div class="muted">16 Oct · 11:42 PM</div></div><span class="spacer"></span><span class="tag bad">4th</span></div>
+        <div class="list-item"><div class="avatar sm">RA</div><div><b>Rakib Ahmed</b><div class="muted">14 Oct · 11:15 PM</div></div><span class="spacer"></span><span class="tag warn">2nd</span></div>
+      </div>
+      <div class="card"><h2>📢 Recent Notices <a href="notices.html" class="btn sm ghost">Manage</a></h2>
+        <div class="list-item"><div><b>Hall Fee Deadline Extended</b><div class="muted">15 Oct 2026</div></div></div>
+        <div class="list-item"><div><b>Water Tank Cleaning on Sunday</b><div class="muted">13 Oct 2026</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Recent Complaints</h2>
+    <table><thead><tr><th>#</th><th>Student</th><th>Subject</th><th>Assign to</th><th>Status</th></tr></thead><tbody>
+      <tr><td>121</td><td>Rakib Ahmed</td><td>Dining hall not clean</td><td><select style="width:150px"><option>Salma Khatun</option></select></td><td><span class="tag bad">Pending</span></td></tr>
+      <tr><td>118</td><td>Rakib Ahmed</td><td>Fan not working in room 214</td><td>Abdul Karim</td><td><span class="tag warn">In Progress</span></td></tr>
+      <tr><td>117</td><td>Arif Chowdhury</td><td>Leaking roof in corridor</td><td>Jamal Mia</td><td><span class="tag ok">Resolved</span></td></tr>
+    </tbody></table></div>
+</div>
+    </div>
+  </div>
+
+</body>
+</html>

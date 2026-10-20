@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HallEase - Staff Login</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <section class="form">
+    <form class="box" onsubmit="event.preventDefault(); alert('Form submitted!')">
+      <h2>Staff Login</h2>
+      <p class="muted">Enter your staff information</p>
+
+      <div class="field">
+        <label for="staffName">Full Name</label>
+        <input id="staffName" type="text"
+               placeholder="Enter your full name" required>
+      </div>
+
+      <div class="field">
+        <label for="staffPhone">Phone Number</label>
+        <input id="staffPhone" type="tel"
+               placeholder="Enter your phone number" required>
+      </div>
+
+      <button class="btn block" type="submit">Continue</button>
+      <p><a href="index.html">Back to Login</a></p>
+    </form>
+  </section>
+</body>
+</html>
