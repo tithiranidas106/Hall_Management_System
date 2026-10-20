@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Manage Students & Staff</title>
+  <link rel="stylesheet" href="css/admin_people.css">
+</head>
+<body>
+
+  <!-- left sidebar menu -->
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+      <a href="admin.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+      <a href="admin_notices.html">📢 Notices</a>
+      <a href="admin_dining.html">🍽️ Dining Menu</a>
+      <a href="admin_complaints.html">📝 Complaints</a>
+      <a href="admin_payments.html">💳 Payments</a>
+      <a href="admin_late-entry.html">🌙 Late Entry Records</a>
+      <a href="admin_people.html" class="active">🎓 Students & Staff</a>
+
+    <div class="nav-label">Account</div>
+      <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <!-- right side: top bar + page content -->
+  <div class="main">
+    <div class="topbar">
+      <h1>Manage Students & Staff</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">AD</div>
+          <div><b>Admin</b><br><span class="muted">Hall Authority</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- page content -->
+    <div class="content">
+
+      <div class="tabs">
+        <button class="on" onclick="showTab('students', this)">🎓 Students</button>
+        <button onclick="showTab('staff', this)">🛠️ Staff</button>
+      </div>
+
+      <div data-pane="students">
+        <div class="card"><h2>Students <input id="sq" placeholder="Search..." style="width:220px" oninput="showStudents()"></h2>
+          <table><thead><tr><th>Name</th><th>Reg No.</th><th>Dept.</th><th>Room</th><th>Phone</th><th>Action</th></tr></thead><tbody id="sRows"></tbody></table></div>
+        <div class="card"><h2 id="sTitle">➕ Add Student</h2>
+          <div class="row wrap">
+            <input id="sName" placeholder="Name" style="flex:2"><input id="sReg" placeholder="Reg No." style="flex:1"><input id="sDept" placeholder="Dept." style="flex:1">
+            <input id="sRoom" placeholder="Room" style="flex:1"><input id="sPhone" placeholder="Phone" style="flex:1.5">
+            <button class="btn" id="sBtn" onclick="saveStudent()">Add</button></div></div>
+      </div>
+
+      <div data-pane="staff" class="hidden">
+        <div class="card"><h2>Staff</h2>
+          <table><thead><tr><th>Name</th><th>Designation</th><th>Phone</th><th>Duty</th><th>Action</th></tr></thead><tbody id="fRows"></tbody></table></div>
+        <div class="card"><h2 id="fTitle">➕ Add Staff</h2>
+          <div class="row wrap">
+            <input id="fName" placeholder="Name" style="flex:2"><input id="fDes" placeholder="Designation" style="flex:1.5"><input id="fPhone" placeholder="Phone" style="flex:1.5">
+            <input id="fDuty" placeholder="Duty" style="flex:2"><button class="btn" id="fBtn" onclick="saveStaff()">Add</button></div></div>
+      </div>
+    </div>
+  </div>
+<script>
+  var students = [
+    ["Rakib Ahmed","2021331042","CSE","214","01712-345678"],
+    ["Sabbir Hossain","2021331011","CSE","108","01755-100200"],
+    ["Tanvir Khan","2020331055","EEE","120","01922-334455"],
+    ["Imran Hasan","2022331018","BBA","310","01633-778899"]
+  ];
+  var staff = [
+    ["Abdul Karim","Electrician","01811-222001","Electrical complaints"],
+    ["Jamal Mia","Plumber","01811-222002","Water & sanitary"],
+    ["Salma Khatun","Cleaner","01811-222003","Corridor & washroom"],
+    ["Rahim Sheikh","Security Guard","01811-222004","Main gate · Night"]
+  ];
+  var editS = -1, editF = -1;
+
+  function rowHtml(cells, kind, i) {
+    var h = "<tr>";
+    cells.forEach(function (c, n) { h += "<td>" + (n === 0 ? "<b>" + c + "</b>" : c) + "</td>"; });
+    return h + "<td><div class='actions'><button class='btn sm ghost' onclick='" + kind + "Edit(" + i + ")'>Edit</button>" +
+      "<button class='btn sm danger' onclick='" + kind + "Del(" + i + ")'>Delete</button></div></td></tr>";
+  }
+
+  function showStudents() {
+    var q = document.getElementById("sq").value.toLowerCase(), h = "";
+    students.forEach(function (s, i) { if (s.join(" ").toLowerCase().indexOf(q) !== -1) h += rowHtml(s, "s", i); });
+    document.getElementById("sRows").innerHTML = h || "<tr><td colspan='6' class='empty'>No students.</td></tr>";
+  }
+  function showStaff() {
+    var h = "";
+    staff.forEach(function (s, i) { h += rowHtml(s, "f", i); });
+    document.getElementById("fRows").innerHTML = h || "<tr><td colspan='5' class='empty'>No staff.</td></tr>";
+  }
+
+  function vals(ids) { return ids.map(function (id) { return document.getElementById(id).value.trim(); }); }
+  function clear(ids) { ids.forEach(function (id) { document.getElementById(id).value = ""; }); }
+
+  var sIds = ["sName","sReg","sDept","sRoom","sPhone"], fIds = ["fName","fDes","fPhone","fDuty"];
+
+  function saveStudent() {
+    var v = vals(sIds);
+    if (v.some(function (x) { return !x; })) { alert("Please fill in all fields."); return; }
+    if (editS === -1) students.push(v); else students[editS] = v;
+    editS = -1; clear(sIds);
+    document.getElementById("sBtn").innerText = "Add"; document.getElementById("sTitle").innerText = "➕ Add Student";
+    showStudents();
+  }
+  function sEdit(i) {
+    editS = i; sIds.forEach(function (id, n) { document.getElementById(id).value = students[i][n]; });
+    document.getElementById("sBtn").innerText = "Save"; document.getElementById("sTitle").innerText = "✏️ Edit Student";
+  }
+  function sDel(i) { if (confirm("Delete this student?")) { students.splice(i, 1); showStudents(); } }
+
+  function saveStaff() {
+    var v = vals(fIds);
+    if (v.some(function (x) { return !x; })) { alert("Please fill in all fields."); return; }
+    if (editF === -1) staff.push(v); else staff[editF] = v;
+    editF = -1; clear(fIds);
+    document.getElementById("fBtn").innerText = "Add"; document.getElementById("fTitle").innerText = "➕ Add Staff";
+    showStaff();
+  }
+  function fEdit(i) {
+    editF = i; fIds.forEach(function (id, n) { document.getElementById(id).value = staff[i][n]; });
+    document.getElementById("fBtn").innerText = "Save"; document.getElementById("fTitle").innerText = "✏️ Edit Staff";
+  }
+  function fDel(i) { if (confirm("Delete this staff member?")) { staff.splice(i, 1); showStaff(); } }
+
+  function showTab(name, button) {
+    var panes = document.querySelectorAll("[data-pane]"), btns = document.querySelectorAll(".tabs button");
+    for (var i = 0; i < panes.length; i++) panes[i].className = panes[i].getAttribute("data-pane") === name ? "" : "hidden";
+    for (var j = 0; j < btns.length; j++) btns[j].className = "";
+    button.className = "on";
+  }
+  showStudents(); showStaff();
+</script>
+</body>
+</html>
