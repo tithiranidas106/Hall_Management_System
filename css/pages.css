@@ -1,0 +1,31 @@
+/* extra styles shared by complaints, payments, notifications, directory, late-entry, feed pages */
+.tag { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; font-weight:bold; }
+.tag.ok   { background:#dcfce7; color:#16a34a; }
+.tag.warn { background:#fef3c7; color:#d97706; }
+.tag.bad  { background:#fee2e2; color:#dc2626; }
+.tag.info { background:#e8eeff; color:#2f5bea; }
+
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:12px; text-transform:uppercase; color:#6b7488; padding:10px 12px; border-bottom:1px solid #e4e8f0; }
+td { padding:12px; border-bottom:1px solid #e4e8f0; }
+
+.tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.tabs button { border:1px solid #e4e8f0; background:white; border-radius:20px; padding:6px 14px; cursor:pointer; font-size:13px; font-weight:bold; color:#1c2333; }
+.tabs button.on { background:#2f5bea; color:white; border-color:#2f5bea; }
+
+.empty { text-align:center; color:#6b7488; padding:30px 10px; }
+.page-sub { color:#6b7488; margin-bottom:18px; }
+textarea { min-height:90px; resize:vertical; font-family:inherit; }
+
+.unread { background:#f3f6ff; }
+.item-row { display:flex; gap:12px; align-items:flex-start; padding:14px 12px; border-bottom:1px solid #e4e8f0; }
+.item-row:last-child { border-bottom:none; }
+.item-row .grow { flex:1; }
+.link-btn { background:none; border:none; color:#2f5bea; cursor:pointer; font-size:13px; font-weight:bold; }
+.link-btn.red { color:#dc2626; }
+
+.person { display:flex; gap:14px; align-items:center; }
+.person .avatar { flex:none; }
+.info-box { background:#e8eeff; border-radius:10px; padding:14px 16px; color:#1c2333; }
+.big { font-size:28px; font-weight:bold; }
+@media (max-width:900px){ .g-main,.g2,.g3,.g4{grid-template-columns:1fr;} }

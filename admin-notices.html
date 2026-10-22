@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Notices</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+    <a href="admin-notices.html" class="active">📢 Notices</a>
+    <a href="admin-dining.html">🍽️ Dining Menu</a>
+    <a href="admin-complaints.html">📝 Complaints</a>
+    <a href="admin-payments.html">💳 Payments</a>
+    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
+    <a href="admin-people.html">🎓 Students &amp; Staff</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Notices</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">P</div>
+          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="grid g-main">
+        <div class="card"><h2>Published Notices</h2><div id="list"></div></div>
+        <div class="card"><h2>Post a Notice</h2>
+          <form id="form">
+            <div class="field"><label>Title</label><input id="title" required></div>
+            <div class="field"><label>Category</label><select id="cat"><option>General</option><option>Payment</option><option>Maintenance</option><option>Event</option><option>Dining</option></select></div>
+            <div class="field"><label>Details</label><textarea id="body" required></textarea></div>
+            <button class="btn block">Publish</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    var K = 'hallease_admin_notices';
+    var items = load(K, [
+      {id:1, title:'Hall Fee Deadline Extended', cat:'Payment', date:'15 Oct 2026', body:'The last date for paying the hall fee has been extended to 31 October 2026. Pay at the accounts office.'},
+      {id:2, title:'Water Tank Cleaning on Sunday', cat:'Maintenance', date:'13 Oct 2026', body:'Water supply will remain off from 9 AM to 2 PM this Sunday.'},
+      {id:3, title:'Hall Cultural Night Registration', cat:'Event', date:'10 Oct 2026', body:'Register with the Cultural Secretary by 25 October.'}]);
+    function render() {
+      document.getElementById('list').innerHTML = items.map(function (n) {
+        return '<div class="item-row"><div class="grow"><b>' + esc(n.title) + '</b> <span class="tag info">' + esc(n.cat) + '</span><div class="muted">' + esc(n.date) + '</div><div style="margin-top:6px">' + esc(n.body) + '</div></div><button class="link-btn red" onclick="del(' + n.id + ')">Delete</button></div>';
+      }).join('') || '<div class="empty">No notices.</div>';
+    }
+    function del(id) { if (!confirm('Delete this notice?')) return; items = items.filter(function (n) { return n.id !== id; }); save(K, items); render(); }
+    document.getElementById('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      items.unshift({id: Date.now(), title: title.value.trim(), cat: cat.value, body: body.value.trim(), date: fmtDate(todayISO())});
+      save(K, items); this.reset(); render();
+    });
+    render();
+  </script>
+</body>
+</html>

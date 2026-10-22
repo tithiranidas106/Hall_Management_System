@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Student Search</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="security-dashboard.html">🛡️ Security Dashboard</a>
+
+    <div class="nav-label">Gate</div>
+    <a href="security-late-entry.html">🌙 Record Late Entry</a>
+    <a href="security-log.html">📋 Late Entry Log</a>
+    <a href="security-students.html" class="active">🎓 Student Search</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Student Search</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">J</div>
+          <div><b>Md. Jalal Uddin</b><br><span class="muted">Security</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="card">
+        <input id="q" type="search" placeholder="Search by name, reg number or room..." style="margin-bottom:12px">
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    function render() {
+      var q = document.getElementById('q').value.toLowerCase();
+      list.innerHTML = STUDENTS.filter(function (p) { return (p.name + p.reg + p.dept + p.room).toLowerCase().indexOf(q) !== -1; }).map(function (p) {
+        return '<div class="item-row"><div class="person grow"><div class="avatar">' + esc(p.name.charAt(0)) + '</div><div><b>' + esc(p.name) + '</b><div class="muted">Reg ' + p.reg + ' · ' + p.dept + '</div></div></div><div style="text-align:right"><span class="tag info">Room ' + p.room + '</span></div></div>';
+      }).join('') || '<div class="empty">No student found.</div>';
+    }
+    q.addEventListener('input', render); render();
+  </script>
+</body>
+</html>

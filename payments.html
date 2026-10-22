@@ -3,77 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HallEase - Payment Management</title>
-  <link rel="stylesheet" href="css/payments.css">
+  <title>HallEase - Payments</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
 </head>
 <body>
 
-  <!-- left sidebar menu -->
   <div class="sidebar">
     <div class="logo"><span class="mark">🏛️</span> HallEase</div>
 
     <div class="nav-label">Main</div>
-      <a href="dashboard.html">🏠 Dashboard</a>
-      <a href="profile.html">👤 My Profile</a>
-      <a href="feed.html">💬 Community Feed</a>
-      <a href="notices.html">📢 Notice Board</a>
-
-    <div class="nav-label">Directory</div>
-      <a href="directory.html">🎓 Directories</a>
+    <a href="dashboard.html">🏠 Dashboard</a>
+    <a href="profile.html">👤 My Profile</a>
+    <a href="feed.html">💬 Community Feed</a>
+    <a href="notices.html">📢 Notice Board</a>
 
     <div class="nav-label">Services</div>
-      <a href="dining.html">🍽️ Dining</a>
-      <a href="complaints.html">📝 Complaint Box</a>
-      <a href="payments.html" class="active">💳 Payments</a>
-      <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
-
-    <div class="nav-label">Management</div>
-      <a href="late-entry.html">🌙 Late Entry</a>
-      <a href="admin.html">📊 Admin Dashboard</a>
+    <a href="directory.html">🎓 Directories</a>
+    <a href="dining.html">🍽️ Dining</a>
+    <a href="complaints.html">📝 Complaint Box</a>
+    <a href="payments.html" class="active">💳 Payments</a>
+    <a href="late-entry.html">🌙 Late Entry</a>
+    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
 
     <div class="nav-label">Account</div>
-      <a href="index.html">🚪 Logout</a>
+    <a href="index.html">🚪 Logout</a>
   </div>
 
-  <!-- right side: top bar + page content -->
   <div class="main">
-    <!-- top bar -->
     <div class="topbar">
-      <h1>Payment Management</h1>
+      <h1>Payments</h1>
       <div class="top-right">
-        <input class="search" placeholder="Search...">
-        <a href="notifications.html">🔔 4</a>
+        <a href="notifications.html" class="bell">🔔 4</a>
         <div class="user">
-          <div class="avatar">M</div>
-          <div><b>Meghla</b><br><span class="muted">Student - Room 127</span></div>
+          <div class="avatar">T</div>
+          <div><b>Tithi</b><br><span class="muted">Student - Room 214</span></div>
         </div>
       </div>
     </div>
 
-    <!-- page content -->
     <div class="content">
-      <div>
-  <div class="grid g3" style="margin-bottom:20px">
-    <div class="card" style="margin:0"><h2>🏠 Hall Fee</h2><b style="font-size:26px">৳ 6,000</b>
-      <div class="progress" style="margin:10px 0"><div style="width:100%"></div></div>
-      <div class="row"><span class="tag ok">Paid ৳ 6,000</span><span class="tag ok">Due ৳ 0</span></div></div>
-    <div class="card" style="margin:0"><h2>🍽️ Dining Fee</h2><b style="font-size:26px">৳ 9,000</b>
-      <div class="progress" style="margin:10px 0"><div style="width:73%"></div></div>
-      <div class="row"><span class="tag ok">Paid ৳ 6,600</span><span class="tag bad">Due ৳ 2,400</span></div></div>
-    <div class="card" style="margin:0;background:#2f5bea;color:#fff"><h2>Total Due</h2><b style="font-size:30px">৳ 2,400</b>
-      <p style="opacity:.85;margin:6px 0 14px">Deadline: 31 Oct 2026</p><button class="btn block" style="background:#fff;color:#2f5bea">Pay Now</button></div>
-  </div>
 
-  <div class="card"><h2>Payment History</h2>
-    <table><thead><tr><th>Date</th><th>Transaction ID</th><th>Type</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody>
-      <tr><td>05 Oct 2026</td><td>TXN8841203</td><td>Dining Fee</td><td>bKash</td><td><b>৳ 3,000</b></td><td><span class="tag ok">Success</span></td></tr>
-      <tr><td>20 Sep 2026</td><td>TXN8790117</td><td>Hall Fee</td><td>Nagad</td><td><b>৳ 6,000</b></td><td><span class="tag ok">Success</span></td></tr>
-      <tr><td>04 Sep 2026</td><td>TXN8732890</td><td>Dining Fee</td><td>Cash</td><td><b>৳ 3,600</b></td><td><span class="tag ok">Success</span></td></tr>
-      <tr><td>01 Aug 2026</td><td>TXN8650032</td><td>Dining Fee</td><td>bKash</td><td><b>৳ 3,000</b></td><td><span class="tag warn">Pending</span></td></tr>
-    </tbody></table></div>
-</div>
+      <p class="page-sub">Hall fee is charged once a year. Dining is not part of the hall fee.</p>
+      <div class="grid g3" style="margin-bottom:20px">
+        <div class="card stat" style="margin:0"><div class="ico">💳</div><div><b>৳ 2,400</b><small>Hall fee due</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#fef3c7">📅</div><div><b>31 Oct 2026</b><small>Last date to pay</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#dcfce7">✅</div><div><b>৳ 12,600</b><small>Total paid so far</small></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Hall Fee 2026 <span class="tag warn">Partly paid</span></h2>
+        <table>
+          <tbody>
+            <tr><td>Yearly hall fee</td><td><b>৳ 6,000</b></td></tr>
+            <tr><td>Paid</td><td><b>৳ 3,600</b></td></tr>
+            <tr><td>Due</td><td><b style="color:#dc2626">৳ 2,400</b></td></tr>
+            <tr><td>Payment window</td><td>20 Oct 2026 – 31 Oct 2026</td></tr>
+          </tbody>
+        </table>
+        <div class="info-box" style="margin-top:16px">
+          ℹ️ Online payment is not available. Please pay the due amount at the Hall Accounts Office
+          (Sunday – Thursday, 10:00 AM – 3:00 PM) within the payment window and keep the money receipt.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Payment History</h2>
+        <table>
+          <thead><tr><th>Year</th><th>Fee</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>2026</td><td>৳ 6,000</td><td>৳ 3,600</td><td>৳ 2,400</td><td><span class="tag warn">Due</span></td></tr>
+            <tr><td>2025</td><td>৳ 4,500</td><td>৳ 4,500</td><td>৳ 0</td><td><span class="tag ok">Paid</span></td></tr>
+            <tr><td>2024</td><td>৳ 4,500</td><td>৳ 4,500</td><td>৳ 0</td><td><span class="tag ok">Paid</span></td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
+
+  <script src="js/common.js"></script>
 
 </body>
 </html>

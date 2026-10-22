@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Admin Dashboard</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="admin-dashboard.html" class="active">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+    <a href="admin-notices.html">📢 Notices</a>
+    <a href="admin-dining.html">🍽️ Dining Menu</a>
+    <a href="admin-complaints.html">📝 Complaints</a>
+    <a href="admin-payments.html">💳 Payments</a>
+    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
+    <a href="admin-people.html">🎓 Students &amp; Staff</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Admin Dashboard</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">P</div>
+          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="grid g4" style="margin-bottom:20px">
+        <div class="card stat" style="margin:0"><div class="ico">🎓</div><div><b id="sStudents">0</b><small>Students</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#fef3c7">📝</div><div><b id="sComplaints">0</b><small>Open complaints</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#fee2e2">💳</div><div><b id="sDue">0</b><small>Total hall fee due</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#dcfce7">🌙</div><div><b id="sLate">0</b><small>Late entries today</small></div></div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h2>Recent Complaints <a href="admin-complaints.html" class="btn sm ghost">Manage</a></h2><div id="rc"></div></div>
+        <div class="card"><h2>Recent Late Entries <a href="admin-late-entry.html" class="btn sm ghost">View all</a></h2><div id="rl"></div></div>
+      </div>
+      <div class="card"><h2>Quick Actions</h2>
+        <div class="row wrap"><a class="btn" href="admin-notices.html">📢 Post Notice</a><a class="btn ghost" href="admin-dining.html">🍽️ Update Menu</a><a class="btn ghost" href="admin-payments.html">💳 Record Payment</a></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    var COMP = load('hallease_complaints', [
+      {id:110, cat:'Electricity', subject:'Fan not working in room 214', date:'12 Oct 2026', status:'Open'},
+      {id:111, cat:'Water', subject:'Low water pressure on 2nd floor', date:'14 Oct 2026', status:'In Progress'},
+      {id:112, cat:'Cleanliness', subject:'Corridor not cleaned', date:'8 Oct 2026', status:'Resolved'}]);
+    var fees = load(FEES_KEY, FEES_SEED), late = load(LATE_KEY, LATE_SEED);
+    document.getElementById('sStudents').textContent = STUDENTS.length;
+    document.getElementById('sComplaints').textContent = COMP.filter(function (c) { return c.status !== 'Resolved'; }).length;
+    document.getElementById('sDue').textContent = '৳ ' + STUDENTS.reduce(function (s, x) { return s + FEE - (fees[x.reg] || 0); }, 0).toLocaleString();
+    document.getElementById('sLate').textContent = late.filter(function (l) { return l.iso === todayISO(); }).length;
+    document.getElementById('rc').innerHTML = COMP.slice(0, 4).map(function (c) {
+      return '<div class="list-item"><div class="ico">📝</div><div><b>#' + c.id + ' ' + esc(c.subject) + '</b><div class="muted">' + esc(c.cat) + ' · ' + c.status + '</div></div></div>'; }).join('') || '<div class="empty">None</div>';
+    document.getElementById('rl').innerHTML = late.slice().sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.time.localeCompare(a.time); }).slice(0, 4).map(function (l) {
+      return '<div class="list-item"><div class="ico">🌙</div><div><b>' + esc(l.name) + '</b> · Room ' + esc(l.room) + '<div class="muted">' + fmtDate(l.iso) + ', ' + fmtTime(l.time) + '</div></div></div>'; }).join('') || '<div class="empty">None</div>';
+  </script>
+</body>
+</html>

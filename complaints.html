@@ -4,78 +4,132 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - Complaint Box</title>
-  <link rel="stylesheet" href="css/complaints.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
 </head>
 <body>
 
-  <!-- left sidebar menu -->
   <div class="sidebar">
     <div class="logo"><span class="mark">🏛️</span> HallEase</div>
 
     <div class="nav-label">Main</div>
-      <a href="dashboard.html">🏠 Dashboard</a>
-      <a href="profile.html">👤 My Profile</a>
-      <a href="feed.html">💬 Community Feed</a>
-      <a href="notices.html">📢 Notice Board</a>
-
-    <div class="nav-label">Directory</div>
-      <a href="directory.html">🎓 Directories</a>
+    <a href="dashboard.html">🏠 Dashboard</a>
+    <a href="profile.html">👤 My Profile</a>
+    <a href="feed.html">💬 Community Feed</a>
+    <a href="notices.html">📢 Notice Board</a>
 
     <div class="nav-label">Services</div>
-      <a href="dining.html">🍽️ Dining</a>
-      <a href="complaints.html" class="active">📝 Complaint Box</a>
-      <a href="payments.html">💳 Payments</a>
-      <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
-
-    <div class="nav-label">Management</div>
-      <a href="late-entry.html">🌙 Late Entry</a>
-      <a href="admin.html">📊 Admin Dashboard</a>
+    <a href="directory.html">🎓 Directories</a>
+    <a href="dining.html">🍽️ Dining</a>
+    <a href="complaints.html" class="active">📝 Complaint Box</a>
+    <a href="payments.html">💳 Payments</a>
+    <a href="late-entry.html">🌙 Late Entry</a>
+    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
 
     <div class="nav-label">Account</div>
-      <a href="index.html">🚪 Logout</a>
+    <a href="index.html">🚪 Logout</a>
   </div>
 
-  <!-- right side: top bar + page content -->
   <div class="main">
-    <!-- top bar -->
     <div class="topbar">
       <h1>Complaint Box</h1>
       <div class="top-right">
-        <input class="search" placeholder="Search...">
-        <a href="notifications.html">🔔 4</a>
+        <a href="notifications.html" class="bell">🔔 4</a>
         <div class="user">
-          <div class="avatar">M</div>
-          <div><b>Meghla</b><br><span class="muted">Student - Room 127</span></div>
+          <div class="avatar">T</div>
+          <div><b>Tithi</b><br><span class="muted">Student - Room 214</span></div>
         </div>
       </div>
     </div>
 
-    <!-- page content -->
     <div class="content">
-      <div>
-  <div class="grid g-main">
-    <div class="card"><h2>My Complaints</h2>
-      <table><thead><tr><th>#</th><th>Subject</th><th>Category</th><th>Date</th><th>Assigned</th><th>Status</th></tr></thead><tbody>
-        <tr><td>112</td><td>Broken tap in washroom</td><td>Plumbing</td><td>12 Oct</td><td>Jamal Mia</td><td><span class="tag ok">Resolved</span></td></tr>
-        <tr><td>118</td><td>Fan not working in room 214</td><td>Electrical</td><td>14 Oct</td><td>Abdul Karim</td><td><span class="tag warn">In Progress</span></td></tr>
-        <tr><td>121</td><td>Dining hall not clean</td><td>Cleaning</td><td>16 Oct</td><td>—</td><td><span class="tag bad">Pending</span></td></tr>
-        <tr><td>099</td><td>Wi-Fi slow on 2nd floor</td><td>Internet</td><td>2 Oct</td><td>Admin</td><td><span class="tag ok">Resolved</span></td></tr>
-      </tbody></table>
-      <div style="margin-top:18px"><b>Complaint #118 progress</b>
-        <div class="progress" style="margin:8px 0"><div style="width:60%"></div></div>
-        <small class="muted">Submitted → Assigned → <b>In progress</b> → Resolved</small></div>
-    </div>
-    <div class="card" style="align-self:start"><h2>New Complaint</h2>
-      <div class="field"><label>Subject</label><input placeholder="Short title"></div>
-      <div class="field"><label>Category</label><select><option>Electrical</option><option>Plumbing</option><option>Cleaning</option><option>Internet</option><option>Other</option></select></div>
-      <div class="field"><label>Description</label><textarea rows="4" placeholder="Describe the problem…"></textarea></div>
-      <div class="field"><label>Photo (optional)</label><input type="file"></div>
-      <button class="btn block">Submit Complaint</button>
-    </div>
-  </div>
-</div>
+
+      <div class="grid g-main">
+        <div>
+          <div class="card">
+            <h2>My Complaints</h2>
+            <div class="tabs" id="filters">
+              <button class="on" data-f="all">All</button>
+              <button data-f="Open">Open</button>
+              <button data-f="In Progress">In Progress</button>
+              <button data-f="Resolved">Resolved</button>
+            </div>
+            <div id="list"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Submit a Complaint</h2>
+            <form id="form">
+              <div class="field"><label>Category</label>
+                <select id="cat"><option>Maintenance</option><option>Electricity</option><option>Water</option><option>Dining</option><option>Cleanliness</option><option>Security</option><option>Other</option></select></div>
+              <div class="field"><label>Subject</label><input id="subject" maxlength="80" placeholder="Short title" required></div>
+              <div class="field"><label>Details</label><textarea id="details" placeholder="Describe the problem" required></textarea></div>
+              <button class="btn block" type="submit">Submit Complaint</button>
+            </form>
+            <p class="muted" id="msg" style="margin-top:10px"></p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
+  <script src="js/common.js"></script>
+  <script>
+    var KEY = 'hallease_complaints';
+    var seed = [
+      {id:110, cat:'Electricity', subject:'Fan not working in room 214', details:'The ceiling fan stopped working two days ago.', date:'12 Oct 2026', status:'Open'},
+      {id:111, cat:'Water', subject:'Low water pressure on 2nd floor', details:'Water pressure is very low in the morning.', date:'14 Oct 2026', status:'In Progress'},
+      {id:112, cat:'Cleanliness', subject:'Corridor not cleaned', details:'East wing corridor was not cleaned for 3 days.', date:'8 Oct 2026', status:'Resolved'}
+    ];
+    var items;
+    try { items = JSON.parse(localStorage.getItem(KEY)) || seed; } catch (e) { items = seed; }
+    var filter = 'all';
+
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} }
+
+    function tagClass(s) { return s === 'Resolved' ? 'ok' : s === 'In Progress' ? 'warn' : 'bad'; }
+
+    function render() {
+      var shown = items.filter(function (c) { return filter === 'all' || c.status === filter; });
+      var box = document.getElementById('list');
+      if (!shown.length) { box.innerHTML = '<div class="empty">No complaints here.</div>'; return; }
+      box.innerHTML = shown.map(function (c) {
+        return '<div class="item-row"><div class="grow"><b>#' + c.id + ' ' + esc(c.subject) + '</b>' +
+          '<div class="muted">' + esc(c.cat) + ' · ' + esc(c.date) + '</div>' +
+          '<div style="margin-top:6px">' + esc(c.details) + '</div></div>' +
+          '<div style="text-align:right"><span class="tag ' + tagClass(c.status) + '">' + c.status + '</span>' +
+          (c.status === 'Open' ? '<br><button class="link-btn red" onclick="withdraw(' + c.id + ')">Withdraw</button>' : '') +
+          '</div></div>';
+      }).join('');
+    }
+
+    function withdraw(id) {
+      if (!confirm('Withdraw this complaint?')) return;
+      items = items.filter(function (c) { return c.id !== id; });
+      save(); render();
+    }
+
+    document.getElementById('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      filter = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+      render();
+    });
+
+    document.getElementById('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nextId = items.reduce(function (m, c) { return Math.max(m, c.id); }, 112) + 1;
+      var d = new Date();
+      var date = d.getDate() + ' ' + d.toLocaleString('en', {month:'short'}) + ' ' + d.getFullYear();
+      items.unshift({id: nextId, cat: document.getElementById('cat').value,
+        subject: document.getElementById('subject').value.trim(),
+        details: document.getElementById('details').value.trim(), date: date, status: 'Open'});
+      save(); this.reset(); render();
+      document.getElementById('msg').textContent = 'Complaint #' + nextId + ' submitted.';
+    });
+
+    render();
+  </script>
 </body>
 </html>

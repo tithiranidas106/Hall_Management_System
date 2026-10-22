@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Students &amp; Staff</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+    <a href="admin-notices.html">📢 Notices</a>
+    <a href="admin-dining.html">🍽️ Dining Menu</a>
+    <a href="admin-complaints.html">📝 Complaints</a>
+    <a href="admin-payments.html">💳 Payments</a>
+    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
+    <a href="admin-people.html" class="active">🎓 Students &amp; Staff</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Students &amp; Staff</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">P</div>
+          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="card">
+        <div class="tabs" id="filters"><button class="on" data-f="s">Students</button><button data-f="t">Staff</button></div>
+        <input id="q" type="search" placeholder="Search..." style="margin-bottom:12px">
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    var tab = 's';
+    function render() {
+      var q = document.getElementById('q').value.toLowerCase();
+      var rows = tab === 's' ? STUDENTS.filter(function (p) { return (p.name + p.reg + p.dept + p.room).toLowerCase().indexOf(q) !== -1; }).map(function (p) {
+        return {n:p.name, sub:'Reg ' + p.reg + ' · ' + p.dept, r:'Room ' + p.room, ph:p.phone}; })
+      : STAFF.filter(function (p) { return (p.name + p.role + p.place).toLowerCase().indexOf(q) !== -1; }).map(function (p) {
+        return {n:p.name, sub:p.role, r:p.place, ph:p.phone}; });
+      document.getElementById('list').innerHTML = rows.map(function (p) {
+        return '<div class="item-row"><div class="person grow"><div class="avatar">' + esc(p.n.charAt(0)) + '</div><div><b>' + esc(p.n) + '</b><div class="muted">' + esc(p.sub) + '</div></div></div><div style="text-align:right">📞 ' + esc(p.ph) + '<div class="muted">' + esc(p.r) + '</div></div></div>';
+      }).join('') || '<div class="empty">No one found.</div>';
+    }
+    document.getElementById('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return; tab = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); }); render();
+    });
+    q.addEventListener('input', render); render();
+  </script>
+</body>
+</html>

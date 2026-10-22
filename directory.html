@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HallEase - Directory</title>
-  <link rel="stylesheet" href="css/directory.css">
-  <script src="js/directory.js" defer></script>
+  <title>HallEase - Directories</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
 </head>
 <body>
-  <!-- Sidebar -->
-  <aside class="sidebar">
+
+  <div class="sidebar">
     <div class="logo"><span class="mark">🏛️</span> HallEase</div>
 
     <div class="nav-label">Main</div>
@@ -18,180 +18,102 @@
     <a href="feed.html">💬 Community Feed</a>
     <a href="notices.html">📢 Notice Board</a>
 
-    <div class="nav-label">Directory</div>
-    <a href="directory.html" class="active">🎓 Directories</a>
-
     <div class="nav-label">Services</div>
+    <a href="directory.html" class="active">🎓 Directories</a>
     <a href="dining.html">🍽️ Dining</a>
     <a href="complaints.html">📝 Complaint Box</a>
     <a href="payments.html">💳 Payments</a>
-    <a href="notifications.html">🔔 Notifications <span class="badge">4</span></a>
-
-    <div class="nav-label">Management</div>
     <a href="late-entry.html">🌙 Late Entry</a>
-    <a href="admin.html">📊 Admin Dashboard</a>
+    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
 
     <div class="nav-label">Account</div>
     <a href="index.html">🚪 Logout</a>
-  </aside>
+  </div>
 
-  <main class="main">
-    <header class="topbar">
-      <h1>Directory</h1>
+  <div class="main">
+    <div class="topbar">
+      <h1>Directories</h1>
       <div class="top-right">
-        <input class="top-search" type="search" placeholder="Search..." aria-label="Site search">
-        <a class="notification-link" href="notifications.html">🔔 4</a>
+        <a href="notifications.html" class="bell">🔔 4</a>
         <div class="user">
-          <div class="avatar">M</div>
-          <div><b>Meghla</b><br><span class="muted">Student - Room 127</span></div>
+          <div class="avatar">T</div>
+          <div><b>Tithi</b><br><span class="muted">Student - Room 214</span></div>
         </div>
       </div>
-    </header>
+    </div>
 
     <div class="content">
-      <section class="directory-intro">
-        <h2>Hall Directory</h2>
-        <p>Find hall authorities, staff members, and students in one place.</p>
-      </section>
 
-      <!-- Authorities and staff appear first -->
-      <div class="directory-grid">
-        <section class="directory-section">
-          <div class="section-heading">
-            <div class="section-icon" aria-hidden="true">🛡️</div>
-            <h3>Hall Authorities</h3>
-          </div>
-          <p class="section-description">Contact the hall administration when you need assistance.</p>
-
-          <div class="person-list">
-            <article class="person-card">
-              <div class="person-avatar">AH</div>
-              <div class="person-details">
-                <h4>Dr. Mst. dilara</h4>
-                <span class="role-tag">Provost</span>
-                <p>📍 Room G-01, Admin Building</p>
-                <p>☎ 01711-000111</p>
-                <p>✉ provost@hall.edu</p>
-              </div>
-            </article>
-
-            <article class="person-card">
-              <div class="person-avatar">SA</div>
-              <div class="person-details">
-                <h4>Dr. Sharmin Akter</h4>
-                <span class="role-tag">Assistant Provost</span>
-                <p>📍 Room G-03, Admin Building</p>
-                <p>☎ 01711-000222</p>
-                <p>✉ sharmin@hall.edu</p>
-              </div>
-            </article>
-
-            <article class="person-card">
-              <div class="person-avatar">KU</div>
-              <div class="person-details">
-                <h4>Mst. sanjida Islam </h4>
-                <span class="role-tag">Assistant Provost</span>
-                <p>📍 Room 1-02, Admin Building</p>
-                <p>☎ 01711-000333</p>
-                <p>✉ sanjida@hall.edu</p>
-              </div>
-            </article>
-
-            <article class="person-card">
-              <div class="person-avatar">RB</div>
-              <div class="person-details">
-                <h4>Mrs. Rokeya Begum</h4>
-                <span class="role-tag">Dining Manager</span>
-                <p>📍 Dining Office</p>
-                <p>☎ 01711-000444</p>
-                <p>✉ dining@hall.edu</p>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section class="directory-section">
-          <div class="section-heading">
-            <div class="section-icon" aria-hidden="true">🧰</div>
-            <h3>Hall Staff</h3>
-          </div>
-          <p class="section-description">Find staff members and see their responsibilities.</p>
-
-          <div class="person-list">
-            <article class="person-card">
-              <div class="person-avatar">AK</div>
-              <div class="person-details">
-                <h4>Abdul Karim</h4>
-                <span class="role-tag">Electrician</span>
-                <p>Duty: Electrical complaints</p>
-                <p>☎ 01811-222001</p>
-              </div>
-            </article>
-
-            <article class="person-card">
-              <div class="person-avatar">JM</div>
-              <div class="person-details">
-                <h4>Jamal Mia</h4>
-                <span class="role-tag">Plumber</span>
-                <p>Duty: Water and sanitary issues</p>
-                <p>☎ 01811-222002</p>
-              </div>
-            </article>
-
-            <article class="person-card">
-              <div class="person-avatar">SK</div>
-              <div class="person-details">
-                <h4>Salma Khatun</h4>
-                <span class="role-tag">Cleaner</span>
-                <p>Duty: Corridor and washroom</p>
-                <p>☎ 01811-222003</p>
-              </div>
-            </article>
-
-            <article class="person-card">
-              <div class="person-avatar">RS</div>
-              <div class="person-details">
-                <h4>Rahim Sheikh</h4>
-                <span class="role-tag">Security Guard</span>
-                <p>Duty: Main gate · Night</p>
-                <p>☎ 01811-222004</p>
-              </div>
-            </article>
-          </div>
-        </section>
+      <div class="card">
+        <div class="tabs" id="filters">
+          <button class="on" data-f="Student">Students</button>
+          <button data-f="Authority">Hall Authority</button>
+          <button data-f="Staff">Staff</button>
+        </div>
+        <div class="row wrap" style="margin-bottom:14px">
+          <input id="q" type="search" placeholder="Search by name, reg no, room or department..." style="flex:1;min-width:220px">
+          <select id="dept" style="width:220px"><option value="">All departments</option></select>
+        </div>
+        <p class="muted" id="count" style="margin-bottom:6px"></p>
+        <div id="list"></div>
       </div>
-
-      <!-- Student search -->
-      <section class="student-search-section">
-        <div class="section-heading">
-          <div class="section-icon" aria-hidden="true">🎓</div>
-          <h3>Looking for a Student?</h3>
-        </div>
-        <p class="section-description">Search by student name, room number, department, or session.</p>
-
-        <form class="student-search-form" id="studentSearchForm">
-          <input
-            type="search"
-            id="studentSearch"
-            placeholder="Enter name, room number, department, or session..."
-            aria-label="Search students"
-          >
-          <select id="departmentFilter" aria-label="Filter by department">
-            <option value="">All Departments</option>
-            <option value="CSE">CSE</option>
-            <option value="EEE">EEE</option>
-            <option value="BBA">BBA</option>
-            <option value="English">English</option>
-          </select>
-          <button type="submit">🔍 Find Student</button>
-        </form>
-
-        <div id="studentResultsArea" hidden>
-          <h4 class="student-results-heading" id="resultsHeading">Search Results</h4>
-          <div class="student-results" id="studentResults" aria-live="polite"></div>
-        </div>
-      </section>
     </div>
-  </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script>
+    var people = [
+      {t:'Student', name:'Tithi', sub:'Reg 2023331084', dept:'CSE', room:'214'},
+      {t:'Student', name:'Meghla Akter', sub:'Reg 2023331102', dept:'CSE', room:'216'},
+      {t:'Student', name:'Nusrat Jahan', sub:'Reg 2022231045', dept:'EEE', room:'215'},
+      {t:'Student', name:'Farzana Rahman', sub:'Reg 2022331019', dept:'BBA', room:'118'},
+      {t:'Student', name:'Sadia Islam', sub:'Reg 2021231077', dept:'English', room:'120'},
+      {t:'Student', name:'Mim Chowdhury', sub:'Reg 2023431008', dept:'Physics', room:'302'},
+      {t:'Student', name:'Rumana Haque', sub:'Reg 2022131056', dept:'Mathematics', room:'305'},
+      {t:'Student', name:'Anika Tabassum', sub:'Reg 2021331033', dept:'CSE', room:'210'},
+      {t:'Authority', name:'Dr. Shamima Nasrin', sub:'Provost', dept:'', room:'Provost Office', phone:'01711-000001'},
+      {t:'Authority', name:'Dr. Rokeya Sultana', sub:'Assistant Provost', dept:'', room:'Provost Office', phone:'01711-000002'},
+      {t:'Authority', name:'Farhana Yasmin', sub:'Assistant Provost', dept:'', room:'Provost Office', phone:'01711-000003'},
+      {t:'Staff', name:'Abdul Karim', sub:'Dining Manager', dept:'', room:'Dining Hall', phone:'01811-000011'},
+      {t:'Staff', name:'Salma Begum', sub:'Housekeeping Supervisor', dept:'', room:'Ground Floor', phone:'01811-000012'},
+      {t:'Staff', name:'Md. Jalal Uddin', sub:'Security Guard (Night)', dept:'', room:'Main Gate', phone:'01811-000013'}
+    ];
+    var tab = 'Student';
+    var deptSel = document.getElementById('dept');
+    people.forEach(function (p) {}); 
+    Array.from(new Set(people.filter(function (p) { return p.dept; }).map(function (p) { return p.dept; }))).sort().forEach(function (d) {
+      var o = document.createElement('option'); o.textContent = d; o.value = d; deptSel.appendChild(o);
+    });
+
+    function render() {
+      var q = document.getElementById('q').value.toLowerCase().trim();
+      var d = deptSel.value;
+      deptSel.style.display = tab === 'Student' ? '' : 'none';
+      var shown = people.filter(function (p) {
+        if (p.t !== tab) return false;
+        if (tab === 'Student' && d && p.dept !== d) return false;
+        return (p.name + ' ' + p.sub + ' ' + p.dept + ' ' + p.room).toLowerCase().indexOf(q) !== -1;
+      });
+      document.getElementById('count').textContent = shown.length + ' found';
+      var box = document.getElementById('list');
+      if (!shown.length) { box.innerHTML = '<div class="empty">No one found.</div>'; return; }
+      box.innerHTML = shown.map(function (p) {
+        var right = p.t === 'Student' ? '<span class="tag info">' + esc(p.dept) + '</span><div class="muted">Room ' + esc(p.room) + '</div>'
+                                      : '<div>📞 ' + esc(p.phone) + '</div><div class="muted">' + esc(p.room) + '</div>';
+        return '<div class="item-row"><div class="person grow"><div class="avatar">' + esc(p.name.replace(/^Dr\. /, '').charAt(0)) + '</div>' +
+          '<div><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.sub) + '</div></div></div><div style="text-align:right">' + right + '</div></div>';
+      }).join('');
+    }
+
+    document.getElementById('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      tab = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+      render();
+    });
+    document.getElementById('q').addEventListener('input', render);
+    deptSel.addEventListener('change', render);
+    render();
+  </script>
 </body>
 </html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Payments</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+    <a href="admin-notices.html">📢 Notices</a>
+    <a href="admin-dining.html">🍽️ Dining Menu</a>
+    <a href="admin-complaints.html">📝 Complaints</a>
+    <a href="admin-payments.html" class="active">💳 Payments</a>
+    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
+    <a href="admin-people.html">🎓 Students &amp; Staff</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Payments</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">P</div>
+          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="grid g3" style="margin-bottom:20px">
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#dcfce7">✅</div><div><b id="tPaid"></b><small>Collected</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico" style="background:#fee2e2">💳</div><div><b id="tDue"></b><small>Total due</small></div></div>
+        <div class="card stat" style="margin:0"><div class="ico">👥</div><div><b id="tCount"></b><small>Students with due</small></div></div>
+      </div>
+      <div class="card">
+        <h2>Hall Fee 2026 (৳ 6,000 per student, yearly)</h2>
+        <div class="row wrap" style="margin-bottom:12px"><input id="q" type="search" placeholder="Search name, reg or room..." style="flex:1;min-width:200px"><select id="st" style="width:160px"><option value="">All</option><option value="due">Due</option><option value="paid">Paid</option></select></div>
+        <table><thead><tr><th>Student</th><th>Reg</th><th>Room</th><th>Paid</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    var fees = load(FEES_KEY, FEES_SEED);
+    function render() {
+      var q = document.getElementById('q').value.toLowerCase(), st = document.getElementById('st').value, paid = 0, due = 0, cnt = 0, html = '';
+      STUDENTS.forEach(function (s) {
+        var p = fees[s.reg] || 0, d = FEE - p; paid += p; due += d; if (d > 0) cnt++;
+        if ((s.name + s.reg + s.room).toLowerCase().indexOf(q) === -1) return;
+        if (st === 'due' && d === 0 || st === 'paid' && d > 0) return;
+        html += '<tr><td>' + esc(s.name) + '</td><td>' + s.reg + '</td><td>' + s.room + '</td><td>৳ ' + p.toLocaleString() + '</td><td>৳ ' + d.toLocaleString() + '</td><td><span class="tag ' + (d === 0 ? 'ok' : p ? 'warn' : 'bad') + '">' + (d === 0 ? 'Paid' : p ? 'Partial' : 'Unpaid') + '</span></td><td>' + (d > 0 ? '<button class="btn sm" onclick="record(\'' + s.reg + '\')">Record payment</button>' : '') + '</td></tr>';
+      });
+      document.getElementById('rows').innerHTML = html || '<tr><td colspan="7" class="empty">No students.</td></tr>';
+      tPaid.textContent = '৳ ' + paid.toLocaleString(); tDue.textContent = '৳ ' + due.toLocaleString(); tCount.textContent = cnt;
+    }
+    function record(reg) {
+      var due = FEE - (fees[reg] || 0), a = parseInt(prompt('Amount received at accounts office (max ' + due + '):', due), 10);
+      if (!a || a < 1 || a > due) return;
+      fees[reg] = (fees[reg] || 0) + a; save(FEES_KEY, fees); render();
+    }
+    q.addEventListener('input', render); st.addEventListener('change', render); render();
+  </script>
+</body>
+</html>

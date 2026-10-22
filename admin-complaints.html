@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Complaints</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+    <a href="admin-notices.html">📢 Notices</a>
+    <a href="admin-dining.html">🍽️ Dining Menu</a>
+    <a href="admin-complaints.html" class="active">📝 Complaints</a>
+    <a href="admin-payments.html">💳 Payments</a>
+    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
+    <a href="admin-people.html">🎓 Students &amp; Staff</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Complaints</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">P</div>
+          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="card">
+        <div class="tabs" id="filters"><button class="on" data-f="all">All</button><button data-f="Open">Open</button><button data-f="In Progress">In Progress</button><button data-f="Resolved">Resolved</button></div>
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    var K = 'hallease_complaints';
+    var items = load(K, [
+      {id:110, cat:'Electricity', subject:'Fan not working in room 214', details:'The ceiling fan stopped working two days ago.', date:'12 Oct 2026', status:'Open'},
+      {id:111, cat:'Water', subject:'Low water pressure on 2nd floor', details:'Water pressure is very low in the morning.', date:'14 Oct 2026', status:'In Progress'},
+      {id:112, cat:'Cleanliness', subject:'Corridor not cleaned', details:'East wing corridor was not cleaned for 3 days.', date:'8 Oct 2026', status:'Resolved'}]);
+    var filter = 'all';
+    function render() {
+      var s = items.filter(function (c) { return filter === 'all' || c.status === filter; });
+      document.getElementById('list').innerHTML = s.map(function (c) {
+        return '<div class="item-row"><div class="grow"><b>#' + c.id + ' ' + esc(c.subject) + '</b><div class="muted">' + esc(c.cat) + ' · ' + esc(c.date) + ' · by ' + esc(c.student || 'Tithi (Room 214)') + '</div><div style="margin-top:6px">' + esc(c.details || '') + '</div></div>' +
+          '<select style="width:150px" onchange="setStatus(' + c.id + ', this.value)">' + ['Open','In Progress','Resolved'].map(function (o) { return '<option' + (o === c.status ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>';
+      }).join('') || '<div class="empty">No complaints.</div>';
+    }
+    function setStatus(id, v) { items.forEach(function (c) { if (c.id === id) c.status = v; }); save(K, items); render(); }
+    document.getElementById('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return; filter = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); }); render();
+    });
+    render();
+  </script>
+</body>
+</html>

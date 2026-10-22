@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Dining Menu</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+
+    <div class="nav-label">Overview</div>
+    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
+
+    <div class="nav-label">Manage</div>
+    <a href="admin-notices.html">📢 Notices</a>
+    <a href="admin-dining.html" class="active">🍽️ Dining Menu</a>
+    <a href="admin-complaints.html">📝 Complaints</a>
+    <a href="admin-payments.html">💳 Payments</a>
+    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
+    <a href="admin-people.html">🎓 Students &amp; Staff</a>
+
+    <div class="nav-label">Account</div>
+    <a href="index.html">🚪 Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Dining Menu</h1>
+      <div class="top-right">
+        <div class="user">
+          <div class="avatar">P</div>
+          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <p class="page-sub">Edit the menu for each meal (one item per line, format: <b>Item - price</b>). Students see the saved menu as today's menu.</p>
+      <div class="grid g3" id="meals"></div>
+      <p class="muted" id="msg"></p>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    var K = 'hallease_menu';
+    var menu = load(K, {
+      'Breakfast': {time:'8:00 – 10:00', items:'Paratha (2 pcs) - 20\nEgg Omelette - 15\nMixed Vegetables - 10\nTea - 8'},
+      'Lunch': {time:'1:00 – 2:30', items:'Rice - 15\nChicken Curry - 50\nDal - 10\nMixed Vegetable - 12'},
+      'Dinner': {time:'8:00 – 9:30', items:'Khichuri - 30\nBeef Curry - 60\nEgg Fry - 15\nSalad - 5'}});
+    var icon = {Breakfast:'🌅', Lunch:'☀️', Dinner:'🌙'};
+    document.getElementById('meals').innerHTML = Object.keys(menu).map(function (m) {
+      return '<div class="card"><h2>' + icon[m] + ' ' + m + '</h2><div class="field"><label>Time</label><input data-m="' + m + '" data-k="time" value="' + esc(menu[m].time) + '"></div>' +
+        '<div class="field"><label>Items</label><textarea data-m="' + m + '" data-k="items" style="min-height:140px">' + esc(menu[m].items) + '</textarea></div>' +
+        '<button class="btn block" onclick="saveMeal(\'' + m + '\')">Save ' + m + '</button></div>';
+    }).join('');
+    function saveMeal(m) {
+      document.querySelectorAll('[data-m="' + m + '"]').forEach(function (el) { menu[m][el.dataset.k] = el.value; });
+      save(K, menu); document.getElementById('msg').textContent = m + ' menu saved.';
+    }
+  </script>
+</body>
+</html>
