@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -12,14 +11,13 @@ import (
 
 func ConnectDatabase() (*sql.DB, error) {
 	databaseURL := os.Getenv("DATABASE_URL")
-
 	if databaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is not configured")
 	}
 
 	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
 	db.SetMaxOpenConns(10)
@@ -28,7 +26,7 @@ func ConnectDatabase() (*sql.DB, error) {
 
 	if err := db.Ping(); err != nil {
 		db.Close()
-		return nil, err
+		return nil, fmt.Errorf("database ping failed: %w", err)
 	}
 
 	return db, nil
