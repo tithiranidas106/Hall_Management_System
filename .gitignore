@@ -1,0 +1,12 @@
+
+# Environment secrets
+backend/.env
+
+# Go build files
+backend/*.exe
+backend/*.test
+backend/*.out
+
+# IDE files
+.vscode/
+.idea/
