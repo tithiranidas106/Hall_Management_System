@@ -4,76 +4,102 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - My Profile</title>
-  <link rel="stylesheet" href="css/profile.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-role="student" data-page="profile.html" data-title="My Profile">
 
-  <!-- sidebar-->
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+  <aside class="sidebar" id="sidebar"></aside>
 
-    <div class="nav-label">Main</div>
-    <a href="dashboard.html">🏠 Dashboard</a>
-    <a href="profile.html" class="active">👤 My Profile</a>
-    <a href="feed.html">💬 Community Feed</a>
-    <a href="notices.html">📢 Notice Board</a>
-
-    <div class="nav-label">Services</div>
-    <a href="directory.html">🎓 Directories</a>
-    <a href="dining.html">🍽️ Dining</a>
-    <a href="complaints.html">📝 Complaint Box</a>
-    <a href="payments.html">💳 Payments</a>
-    <a href="late-entry.html">🌙 Late Entry</a>
-    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
-
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
-  </div>
-
-  <!-- top bar + page content -->
   <div class="main">
-             <!-- top bar -->
-    <div class="topbar">
-      <h1>My Profile</h1>
-      <div class="top-right">
-        <a href="notifications.html" class="bell">🔔 4</a>
-        <div class="user">
-          <div class="avatar">T</div>
-          <div><b>Tithi</b><br><span class="muted">Student - Room 214</span></div>
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="profile-grid">
+
+        <div class="card" style="text-align:center">
+          <div class="avatar lg" id="bigAvatar" style="margin:0 auto 14px">T</div>
+          <h2 style="justify-content:center;margin-bottom:4px" id="cardName">Tithi</h2>
+          <p class="muted">Reg: 2023331084</p>
+          <p style="margin:12px 0 16px"><span class="tag info">Student</span> <span class="tag ok">Active</span></p>
+          <label class="attach-btn" for="pic" style="justify-content:center;width:100%"><i data-i="camera"></i> Change picture</label>
+          <input type="file" id="pic" accept="image/*">
+          <button type="button" class="link-btn red" id="removePic" style="margin-top:10px" hidden>Remove picture</button>
         </div>
+
+        <div class="card">
+          <h2>Personal Information</h2>
+          <form id="form">
+            <div class="grid g2">
+              <div class="field"><label for="name">Full Name</label><input id="name" required></div>
+              <div class="field"><label for="reg">Registration Number</label><input id="reg" disabled></div>
+              <div class="field"><label for="phone">Phone Number</label><input id="phone" type="tel" pattern="[0-9+\- ]{10,16}" title="Enter a valid phone number"></div>
+              <div class="field"><label for="email">Email</label><input id="email" type="email"></div>
+              <div class="field"><label for="dept">Department</label><input id="dept"></div>
+              <div class="field"><label for="session">Session</label><input id="session"></div>
+              <div class="field"><label for="room">Room Number</label><input id="room"></div>
+            </div>
+            <button class="btn" type="submit">Save Changes</button>
+          </form>
+        </div>
+
       </div>
-    </div>
-
- <!-- content -->
-    <div class="content">
-      <div>
-  <div class="grid" style="grid-template-columns:300px 1fr">
-    <div class="card" style="text-align:center">
-      <div class="avatar lg" style="margin:0 auto 14px">T</div>
-      <h2 style="justify-content:center;margin-bottom:4px">Tithi</h2>
-      <p class="muted">Reg:2023331084</p>
-      <p style="margin:10px 0"><span class="tag info">Student</span> <span class="tag ok">Active</span></p><br>
-      <button class="btn ghost block">📷 Change Picture</button>
-    </div>
-    <div class="card"><h1>Personal Information</h1><br>
-      <form onsubmit="event.preventDefault()">
-        <div class="grid g2">
-          <div class="field"><label>Full Name</label><input value="Tithi"></div>
-          <div class="field"><label>Registration Number</label><input value=2023331084 disabled></div>
-          <div class="field"><label>Phone Number</label><input value="01712-345678"></div>
-          <div class="field"><label>Email</label><input value="tithi....."></div>
-          <div class="field"><label>Department</label><input value="Computer Science &amp; Engineering"></div>
-          <div class="field"><label>Session</label><input value="2020-21"></div>
-          <div class="field"><label>Room Number</label><input value="214 (East Wing)"></div>
-        </div>
-        <button class="btn">Save Changes</button>
-      </form>
-    </div>
-  </div>
-</div>
-    </div>
+    </main>
   </div>
 
+  <script src="js/data.js"></script>
   <script src="js/common.js"></script>
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    var PROFILE_KEY = 'hallease_profile';
+    var profile = load(PROFILE_KEY, {
+      name: 'Tithi', reg: '2023331084', phone: '01712-345678', email: 'tithi@example.com',
+      dept: 'Computer Science & Engineering', session: '2020-21', room: '214 (East Wing)'
+    });
+
+    function fill() {
+      Object.keys(profile).forEach(function (k) { if ($(k)) $(k).value = profile[k]; });
+      $('cardName').textContent = profile.name;
+    }
+
+    // profile picture (also shown in the top bar)
+    function showPic() {
+      var pic = load('hallease_avatar', null);
+      var content = pic ? '<img src="' + pic + '" alt="Profile picture">' : esc(initials(profile.name));
+      $('bigAvatar').innerHTML = content;
+      var small = document.querySelector('.topbar .avatar');
+      if (small) small.innerHTML = pic ? content : esc(initials(USERS.student.name));
+      $('removePic').hidden = !pic;
+    }
+
+    $('pic').addEventListener('change', function () {
+      var file = this.files[0];
+      this.value = '';
+      if (!file) return;
+      readImage(file, 400, function (url, problem) {
+        if (!url) { toast(problem); return; }
+        if (!save('hallease_avatar', url)) { toast('Could not save this picture.'); return; }
+        showPic();
+        toast('Profile picture updated');
+      });
+    });
+
+    $('removePic').addEventListener('click', function () {
+      try { localStorage.removeItem('hallease_avatar'); } catch (e) {}
+      showPic();
+      toast('Picture removed');
+    });
+
+    $('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      ['name', 'phone', 'email', 'dept', 'session', 'room'].forEach(function (k) { profile[k] = $(k).value.trim(); });
+      save(PROFILE_KEY, profile);
+      $('cardName').textContent = profile.name;
+      showPic();
+      toast('Profile saved');
+    });
+
+    fill();
+    showPic();
+  </script>
 </body>
 </html>

@@ -4,68 +4,81 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - Record Late Entry</title>
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-role="security" data-page="security-late-entry.html" data-title="Record Late Entry">
 
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
-
-    <div class="nav-label">Overview</div>
-    <a href="security-dashboard.html">🛡️ Security Dashboard</a>
-
-    <div class="nav-label">Gate</div>
-    <a href="security-late-entry.html" class="active">🌙 Record Late Entry</a>
-    <a href="security-log.html">📋 Late Entry Log</a>
-    <a href="security-students.html">🎓 Student Search</a>
-
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
-  </div>
+  <aside class="sidebar" id="sidebar"></aside>
 
   <div class="main">
-    <div class="topbar">
-      <h1>Record Late Entry</h1>
-      <div class="top-right">
-        <div class="user">
-          <div class="avatar">J</div>
-          <div><b>Md. Jalal Uddin</b><br><span class="muted">Security</span></div>
-        </div>
-      </div>
-    </div>
+    <header class="topbar" id="topbar"></header>
 
-    <div class="content">
-
+    <main class="content">
       <div class="card" style="max-width:560px">
         <h2>New Late Entry</h2>
         <form id="form">
-          <div class="field"><label>Registration number</label><input id="reg" list="regs" placeholder="e.g. 2023331084" required></div>
-          <datalist id="regs"></datalist>
+          <div class="field">
+            <label for="reg">Registration number</label>
+            <input id="reg" list="regs" placeholder="e.g. 2023331084" autocomplete="off" required>
+            <datalist id="regs"></datalist>
+          </div>
           <div id="who" class="info-box" style="margin-bottom:14px" hidden></div>
-          <div class="row"><div class="field" style="flex:1"><label>Date</label><input id="date" type="date" required></div><div class="field" style="flex:1"><label>Time</label><input id="time" type="time" required></div></div>
-          <div class="field"><label>Reason</label><input id="reason" required placeholder="e.g. Library, family emergency"></div>
-          <button class="btn block">Save Entry</button>
+
+          <div class="row">
+            <div class="field" style="flex:1"><label for="date">Date</label><input id="date" type="date" required></div>
+            <div class="field" style="flex:1"><label for="time">Time</label><input id="time" type="time" required></div>
+          </div>
+          <div class="field"><label for="reason">Reason</label><input id="reason" required placeholder="e.g. Library, family emergency"></div>
+          <button class="btn block" type="submit">Save Entry</button>
         </form>
-        <p class="muted" id="msg" style="margin-top:10px"></p>
+        <p class="form-msg" id="msg" hidden></p>
       </div>
-    </div>
+    </main>
   </div>
 
-  <script src="js/common.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
   <script>
+    var $ = function (id) { return document.getElementById(id); };
     var late = load(LATE_KEY, LATE_SEED);
-    regs.innerHTML = STUDENTS.map(function (s) { return '<option value="' + s.reg + '">' + esc(s.name) + '</option>'; }).join('');
-    date.value = todayISO();
-    var d = new Date(); time.value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    function find() { return STUDENTS.filter(function (s) { return s.reg === reg.value.trim(); })[0]; }
-    reg.addEventListener('input', function () { var s = find(); who.hidden = !s; if (s) who.textContent = s.name + ' · ' + s.dept + ' · Room ' + s.room; });
-    form.addEventListener('submit', function (e) {
-      e.preventDefault(); var s = find();
-      if (!s) { msg.textContent = 'No student found with this registration number.'; return; }
-      late.push({id: Date.now(), iso: date.value, time: time.value, reg: s.reg, name: s.name, room: s.room, reason: reason.value.trim(), by: 'Md. Jalal Uddin'});
-      save(LATE_KEY, late); msg.textContent = 'Late entry saved for ' + s.name + '.'; form.reset(); who.hidden = true; date.value = todayISO();
+
+    $('regs').innerHTML = STUDENTS.map(function (s) { return '<option value="' + s.reg + '">' + esc(s.name) + '</option>'; }).join('');
+    $('date').value = todayISO();
+    var now = new Date();
+    $('time').value = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+
+    function find() { return STUDENTS.filter(function (s) { return s.reg === $('reg').value.trim(); })[0]; }
+
+    $('reg').addEventListener('input', function () {
+      var s = find();
+      $('who').hidden = !s;
+      if (s) $('who').textContent = s.name + ' · ' + s.dept + ' · Room ' + s.room;
+    });
+
+    $('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var s = find(), msg = $('msg');
+      msg.hidden = false;
+      if (!s) { msg.className = 'form-msg err'; msg.textContent = 'No student found with this registration number.'; return; }
+
+      late.push({id: Date.now(), iso: $('date').value, time: $('time').value, reg: s.reg, name: s.name, room: s.room,
+                 reason: $('reason').value.trim(), by: 'Md. Jalal Uddin'});
+      save(LATE_KEY, late);
+
+      // more than 3 late entries in one month: the student is notified
+      var month = $('date').value.slice(0, 7);
+      var count = late.filter(function (l) { return l.reg === s.reg && l.iso.slice(0, 7) === month; }).length;
+      var limitNote = '';
+      if (count > 3) {
+        limitNote = ' Monthly limit exceeded (' + count + ' late entries).';
+        if (s.reg === ME.reg) pushNotif('🌙', 'Late entry limit exceeded: ' + count + ' late entries this month');
+      }
+
+      msg.className = 'form-msg';
+      msg.textContent = 'Late entry saved for ' + s.name + '.' + limitNote;
+      this.reset();
+      $('who').hidden = true;
+      $('date').value = todayISO();
     });
   </script>
 </body>

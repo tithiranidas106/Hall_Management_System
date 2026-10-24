@@ -4,66 +4,109 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - Dining Menu</title>
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-role="provost" data-page="admin-dining.html" data-title="Dining Menu">
 
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
-
-    <div class="nav-label">Overview</div>
-    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
-
-    <div class="nav-label">Manage</div>
-    <a href="admin-notices.html">📢 Notices</a>
-    <a href="admin-dining.html" class="active">🍽️ Dining Menu</a>
-    <a href="admin-complaints.html">📝 Complaints</a>
-    <a href="admin-payments.html">💳 Payments</a>
-    <a href="admin-late-entry.html">🌙 Late Entry Records</a>
-    <a href="admin-people.html">🎓 Students &amp; Staff</a>
-
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
-  </div>
+  <aside class="sidebar" id="sidebar"></aside>
 
   <div class="main">
-    <div class="topbar">
-      <h1>Dining Menu</h1>
-      <div class="top-right">
-        <div class="user">
-          <div class="avatar">P</div>
-          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
-        </div>
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-actions">
+        <p class="muted" id="hint">This is today's menu that students see. Press Edit to change it.</p>
+        <button class="btn" id="editBtn"><i data-i="edit"></i> Edit</button>
       </div>
-    </div>
 
-    <div class="content">
+      <div class="meal-list" id="meals"></div>
 
-      <p class="page-sub">Edit the menu for each meal (one item per line, format: <b>Item - price</b>). Students see the saved menu as today's menu.</p>
-      <div class="grid g3" id="meals"></div>
-      <p class="muted" id="msg"></p>
-    </div>
+      <!-- appears only in edit mode -->
+      <div class="edit-bar" id="editBar" hidden>
+        <button class="btn ghost" id="cancelBtn">Cancel</button>
+        <button class="btn" id="saveBtn">Save</button>
+      </div>
+    </main>
   </div>
 
-  <script src="js/common.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
   <script>
-    var K = 'hallease_menu';
-    var menu = load(K, {
-      'Breakfast': {time:'8:00 – 10:00', items:'Paratha (2 pcs) - 20\nEgg Omelette - 15\nMixed Vegetables - 10\nTea - 8'},
-      'Lunch': {time:'1:00 – 2:30', items:'Rice - 15\nChicken Curry - 50\nDal - 10\nMixed Vegetable - 12'},
-      'Dinner': {time:'8:00 – 9:30', items:'Khichuri - 30\nBeef Curry - 60\nEgg Fry - 15\nSalad - 5'}});
-    var icon = {Breakfast:'🌅', Lunch:'☀️', Dinner:'🌙'};
-    document.getElementById('meals').innerHTML = Object.keys(menu).map(function (m) {
-      return '<div class="card"><h2>' + icon[m] + ' ' + m + '</h2><div class="field"><label>Time</label><input data-m="' + m + '" data-k="time" value="' + esc(menu[m].time) + '"></div>' +
-        '<div class="field"><label>Items</label><textarea data-m="' + m + '" data-k="items" style="min-height:140px">' + esc(menu[m].items) + '</textarea></div>' +
-        '<button class="btn block" onclick="saveMeal(\'' + m + '\')">Save ' + m + '</button></div>';
-    }).join('');
-    function saveMeal(m) {
-      document.querySelectorAll('[data-m="' + m + '"]').forEach(function (el) { menu[m][el.dataset.k] = el.value; });
-      save(K, menu); document.getElementById('msg').textContent = m + ' menu saved.';
+    var menu = getMenu(), draft = null, editing = false;
+    var $ = function (id) { return document.getElementById(id); };
+
+    function render() {
+      var src = editing ? draft : menu;
+      $('meals').innerHTML = Object.keys(src.meals).map(function (m) {
+        var meal = src.meals[m];
+        var body;
+        if (editing) {
+          // inputs only exist in edit mode; the meal TIME is never editable
+          body = meal.items.map(function (it, i) {
+            return '<div class="meal-edit-row">' +
+              '<input data-m="' + m + '" data-i="' + i + '" data-k="name" value="' + esc(it.name) + '" placeholder="Item name" aria-label="Item name">' +
+              '<input data-m="' + m + '" data-i="' + i + '" data-k="price" type="number" min="0" step="1" value="' + esc(it.price) + '" placeholder="Price" aria-label="Price">' +
+              '<button type="button" class="x" data-rm="' + m + '" data-i="' + i + '" aria-label="Remove item">✕</button></div>';
+          }).join('') + '<button type="button" class="link-btn" data-add="' + m + '">+ Add item</button>';
+        } else {
+          body = '<ul class="meal-items">' + meal.items.map(function (it) {
+            return '<li><span>' + esc(it.name) + '</span><i class="lead"></i><b>' + money(it.price) + '</b></li>';
+          }).join('') + '</ul>';
+        }
+        return '<div class="card"><div class="meal-head"><h3>' + MENU_ICON[m] + '<span>' + m + '</span></h3>' +
+          '<span class="tag info" title="Meal time cannot be changed">' + (editing ? '<i data-i="lock" data-s="13"></i> ' : '') + esc(meal.time) + '</span></div>' + body + '</div>';
+      }).join('');
+
+      $('editBar').hidden = !editing;
+      $('editBtn').hidden = editing;
+      $('hint').textContent = editing
+        ? 'Edit mode: change item names and prices, then press Save. Meal times cannot be changed.'
+        : 'This is today\'s menu that students see. Press Edit to change it.';
     }
+
+    $('editBtn').addEventListener('click', function () {
+      draft = JSON.parse(JSON.stringify(menu));
+      editing = true;
+      render();
+    });
+
+    $('cancelBtn').addEventListener('click', function () { editing = false; draft = null; render(); });
+
+    $('meals').addEventListener('input', function (e) {
+      var d = e.target.dataset;
+      if (d.m === undefined) return;
+      draft.meals[d.m].items[parseInt(d.i, 10)][d.k] = e.target.value;
+    });
+
+    $('meals').addEventListener('click', function (e) {
+      var rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]');
+      if (rm) { draft.meals[rm.dataset.rm].items.splice(parseInt(rm.dataset.i, 10), 1); render(); }
+      if (add) { draft.meals[add.dataset.add].items.push({name: '', price: ''}); render(); }
+    });
+
+    $('saveBtn').addEventListener('click', function () {
+      var clean = JSON.parse(JSON.stringify(draft));
+      for (var m in clean.meals) {
+        var out = [];
+        for (var k = 0; k < clean.meals[m].items.length; k++) {
+          var it = clean.meals[m].items[k], name = String(it.name).trim(), price = parseInt(it.price, 10);
+          if (!name && (it.price === '' || it.price === undefined)) continue;           // ignore empty rows
+          if (!name || isNaN(price) || price < 0) { toast('Check ' + m + ': every item needs a name and a price.'); return; }
+          out.push({name: name, price: price});
+        }
+        if (!out.length) { toast(m + ' needs at least one item.'); return; }
+        clean.meals[m].items = out;
+        clean.meals[m].time = menu.meals[m].time;      // time is never changed
+      }
+      saveMenu(clean);
+      menu = clean;
+      editing = false; draft = null;
+      pushNotif('🍽️', 'Dining menu updated for today');
+      render();
+      toast('Menu saved');
+    });
+
+    render();
   </script>
 </body>
 </html>

@@ -4,85 +4,105 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - Dashboard</title>
-  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-role="student" data-page="dashboard.html" data-title="Dashboard">
 
-  <!-- left sidebar menu -->
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+  <aside class="sidebar" id="sidebar"></aside>
 
-    <div class="nav-label">Main</div>
-    <a href="dashboard.html" class="active">🏠 Dashboard</a>
-    <a href="profile.html">👤 My Profile</a>
-    <a href="feed.html">💬 Community Feed</a>
-    <a href="notices.html">📢 Notice Board</a>
-
-    <div class="nav-label">Services</div>
-    <a href="directory.html">🎓 Directories</a>
-    <a href="dining.html">🍽️ Dining</a>
-    <a href="complaints.html">📝 Complaint Box</a>
-    <a href="payments.html">💳 Payments</a>
-    <a href="late-entry.html">🌙 Late Entry</a>
-    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
-
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
-  </div>
-
-  <!-- right side: top bar + page content -->
   <div class="main">
-    <!-- top bar -->
-    <div class="topbar">
-      <h1>Dashboard</h1>
-      <div class="top-right">
-        <a href="notifications.html" class="bell">🔔 4</a>
-        <div class="user">
-          <div class="avatar">T</div>
-          <div><b>Tithi</b><br><span class="muted"><small>Student - Room 214</small></span></div>
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="welcome">
+        <div>
+          <h2 id="hello">Hello</h2>
+          <p id="summary"></p>
+          <p class="muted" id="today"></p>
+        </div>
+        <div class="plate" aria-label="Your room"><small>Room</small><b>214</b><small>East Wing</small></div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="ico">💳</div><div><b id="sDue">–</b><small>Hall fee due (by 31 Oct)</small></div></div>
+        <div class="stat"><div class="ico green">✅</div><div><b id="sPaid">–</b><small>Total paid</small></div></div>
+        <div class="stat"><div class="ico yellow">📝</div><div><b id="sOpen">–</b><small>Open complaints</small></div></div>
+        <div class="stat"><div class="ico red">🌙</div><div><b id="sLate">–</b><small>Late entries this month</small></div></div>
+      </div>
+
+      <div class="grid g-main">
+        <div>
+          <div class="card">
+            <h2>Latest Notices <a href="notices.html" class="btn sm ghost">View all</a></h2>
+            <div id="notices"></div>
+          </div>
+          <div class="card">
+            <h2>Community Highlights <a href="feed.html" class="btn sm ghost">Open feed</a></h2>
+            <div id="posts"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Today's Menu <a href="dining.html" class="btn sm ghost">Details</a></h2>
+            <div id="menu"></div>
+          </div>
+          <div class="card">
+            <h2>Notifications <a href="notifications.html" class="btn sm ghost">View all</a></h2>
+            <div id="notifs"></div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <!-- page content -->
-    <div class="content">
-      <div>
-  <div class="grid g4" style="margin-bottom:20px">
-    <div class="card stat" style="margin:0"><div class="ico">💳</div><div><b>৳ 2,400</b><small>Hall fee due (by 31 Oct)</small></div></div>
-    <div class="card stat" style="margin:0"><div class="ico" style="background:#dcfce7">✅</div><div><b>৳ 12,600</b><small>Total paid</small></div></div>
-    <div class="card stat" style="margin:0"><div class="ico" style="background:#fef3c7">📝</div><div><b>2</b><small>Open complaints</small></div></div>
-    <div class="card stat" style="margin:0"><div class="ico" style="background:#fee2e2">🌙</div><div><b>2 / 3</b><small>Late entries this month</small></div></div>
+    </main>
   </div>
 
-  <div class="grid g-main">
-    <div>
-      <div class="card"><h2>Latest Notices <a href="notices.html" class="btn sm ghost">View all</a></h2>
-        <div class="list-item"><div class="ico">📢</div><div><b>Hall Fee Deadline Extended </b><div class="muted">Provost Office · 15 Oct 2026</div></div></div>
-        <div class="list-item"><div class="ico">📢</div><div><b>Water Tank Cleaning on Sunday</b><div class="muted">Hall Authority · 13 Oct 2026</div></div></div>
-        <div class="list-item"><div class="ico">📢</div><div><b>Hall Cultural Night Registration</b><div class="muted">Provost Office · 10 Oct 2026</div></div></div>
-      </div>
-      <div class="card"><h2>Community Highlights <a href="feed.html" class="btn sm ghost">Open feed</a></h2>
-        <div class="list-item"><div class="avatar sm">M</div><div><b>Meghla</b> is selling a study table <span class="price">৳ 1,800</span></div></div>
-        <div class="list-item"><div class="avatar sm">T</div><div><b>Tithi</b> posted in Lost &amp; Found: black umbrella near dining</div></div>
-      </div>
-    </div>
-    <div>
-      <div class="card"><h2>Today's Menu <a href="dining.html" class="btn sm ghost">Details</a></h2>
-        <div class="list-item" style="justify-content:space-between"><span>🌅 Breakfast</span><span class="muted">Ruti, Egg, Tea</span></div>
-        <div class="list-item" style="justify-content:space-between"><span>☀️ Lunch</span><span class="muted">Rice, Chicken</span></div>
-        <div class="list-item" style="justify-content:space-between"><span>🌙 Dinner</span><span class="muted">Khichuri, Rice</span></div>
-      </div>
-      <div class="card"><h2>Notifications</h2>
-        <div class="list-item">🔔 <span>Payment due: Hall Fee</span></div>
-        <div class="list-item">💬 <span>Nusrat commented on your post</span></div>
-        <div class="list-item">✅ <span>Complaint #112 resolved</span></div>
-      </div>
-    </div>
-  </div>
-</div>
-    </div>
-  </div>
-
+  <script src="js/data.js"></script>
   <script src="js/common.js"></script>
+  <script>
+    // welcome band
+    document.getElementById('hello').textContent = greeting() + ', ' + ME.name;
+    document.getElementById('today').textContent = longDate();
+
+    // stat boxes
+    var paid = load(FEES_KEY, FEES_SEED)[ME.reg] || 0;
+    document.getElementById('sDue').textContent = money(FEE - paid);
+    document.getElementById('sPaid').textContent = money(PREV_PAID + paid);
+    document.getElementById('sOpen').textContent = getComplaints().filter(function (c) { return isMine(c) && c.status !== 'Resolved'; }).length;
+    var month = todayISO().slice(0, 7);
+    document.getElementById('sLate').textContent =
+      load(LATE_KEY, LATE_SEED).filter(function (l) { return l.reg === ME.reg && l.iso.slice(0, 7) === month; }).length + ' / 3';
+
+    var due = FEE - paid, mineOpen = getComplaints().filter(function (c) { return isMine(c) && c.status !== 'Resolved'; }).length;
+    document.getElementById('summary').textContent =
+      (due > 0 ? 'Your hall fee has ' + money(due) + ' due by 31 October. ' : 'Your hall fee is fully paid. ') +
+      (mineOpen ? 'You have ' + mineOpen + ' complaint' + (mineOpen > 1 ? 's' : '') + ' in progress.' : 'You have no open complaints.');
+
+    // latest 3 notices
+    document.getElementById('notices').innerHTML = getNotices()
+      .sort(function (a, b) { return b.iso.localeCompare(a.iso); }).slice(0, 3)
+      .map(function (n) {
+        return '<div class="list-item"><div class="ico">📢</div><div><b>' + esc(n.title) + '</b>' +
+          '<div class="muted">' + esc(n.by) + ' · ' + fmtDate(n.iso) + '</div></div></div>';
+      }).join('') || '<div class="empty">No notices yet.</div>';
+
+    // latest 2 posts
+    document.getElementById('posts').innerHTML = getPosts().slice(0, 2).map(function (p) {
+      var text = p.text.length > 80 ? p.text.slice(0, 80) + '…' : p.text;
+      return '<div class="list-item"><div class="avatar sm">' + esc(p.name.charAt(0)) + '</div><div>' +
+        '<b>' + esc(p.name) + '</b> <span class="tag info">' + esc(p.type) + '</span> ' + esc(text) +
+        (p.price ? ' <span class="price">' + money(p.price) + '</span>' : '') + '</div></div>';
+    }).join('') || '<div class="empty">Nothing posted yet.</div>';
+
+    // today's menu
+    var menu = getMenu();
+    document.getElementById('menu').innerHTML = Object.keys(menu.meals).map(function (m) {
+      return '<div class="list-item" style="justify-content:space-between"><span style="white-space:nowrap">' + MENU_ICON[m] + ' ' + m +
+        '</span><span class="muted" style="text-align:right">' + esc(mealSummary(menu.meals[m])) + '</span></div>';
+    }).join('');
+
+    // latest 3 notifications
+    document.getElementById('notifs').innerHTML = load(NOTIFS_KEY, NOTIFS_SEED).slice(0, 3).map(function (n) {
+      return '<div class="list-item"><span class="ico">' + n.ico + '</span><span>' + esc(n.text) + '</span></div>';
+    }).join('');
+  </script>
 </body>
 </html>

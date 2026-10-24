@@ -1,132 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>HallEase - Dining Management</title>
-    <link rel="stylesheet" href="css/dining.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Dining Management</title>
+  <link rel="stylesheet" href="css/app.css">
 </head>
+<body data-role="student" data-page="dining.html" data-title="Dining Management">
 
-<body>
+  <aside class="sidebar" id="sidebar"></aside>
 
-    <!-- left sidebar menu -->
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
 
-    <div class="nav-label">Main</div>
-    <a href="dashboard.html">🏠 Dashboard</a>
-    <a href="profile.html">👤 My Profile</a>
-    <a href="feed.html">💬 Community Feed</a>
-    <a href="notices.html">📢 Notice Board</a>
+    <main class="content">
+      <h2 class="page-title">Today's Menu</h2>
+      <p class="page-sub" id="menuDate"></p>
 
-    <div class="nav-label">Services</div>
-    <a href="directory.html">🎓 Directories</a>
-    <a href="dining.html" class="active">🍽️ Dining</a>
-    <a href="complaints.html">📝 Complaint Box</a>
-    <a href="payments.html">💳 Payments</a>
-    <a href="late-entry.html">🌙 Late Entry</a>
-    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
+      <div class="meal-list" id="meals"></div>
 
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
+      <div class="card">
+        <h2>Previous Menus</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
   </div>
 
-    <!-- top bar + page content -->
-    <div class="main">
-        <!-- top bar -->
-        <div class="topbar">
-            <h1>Dining Management</h1>
-            <div class="top-right">
-                <input class="search" placeholder="Search...">
-                <a href="notifications.html" class="bell">🔔 4</a>
-                <div class="user">
-                    <div class="avatar">T</div>
-                    <div><b>Tithi</b><br><span class="muted">Student - Room 214</span></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- page content -->
-        <div class="content">
-            <div>
-                <h2 style="margin-bottom:18px; color: #1f0f98;">Today's Menu</h2>
-
-                <div class="grid g3">
-                    <div class="meal card">
-                        <h3><span style="color: rgb(30, 30, 167);">🌅 Breakfast</span><span class="tag info">8:00 – 10:00</span></h3>
-                        <ul>
-                            <li><span>Paratha (2 pcs)</span><b>৳ 20</b></li>
-                            <li><span>Egg Omelette</span><b>৳ 15</b></li>
-                            <li><span>Mixed Vegetables</span><b>৳ 10</b></li>
-                            <li><span>Tea</span><b>৳ 8</b></li>
-                        </ul>
-                        <!-- <p style="margin-top:12px"><span class="muted">Total</span> <b style="float:right">৳ 53</b></p> -->
-                    </div>
-                    <div class="meal card">
-                        <h3><span style="color: rgb(30, 30, 167);">☀️ Lunch</span><span class="tag info">1:00 – 2:30</span></h3>
-                        <ul>
-                            <li><span>Rice</span><b>৳ 15</b></li>
-                            <li><span>Chicken Curry</span><b>৳ 50</b></li>
-                            <li><span>Dal</span><b>৳ 10</b></li>
-                            <li><span>Mixed Vegetable</span><b>৳ 12</b></li>
-                        </ul>
-                        <!-- <p style="margin-top:12px"><span class="muted">Total</span> <b style="float:right">৳ 87</b></p> -->
-                    </div>
-                    <div class="meal card">
-                        <h3><span style="color: rgb(30, 30, 167);">🌙 Dinner</span><span class="tag info">8:00 – 9:30</span></h3>
-                        <ul>
-                            <li><span>Khichuri</span><b>৳ 30</b></li>
-                            <li><span>Beef Curry</span><b>৳ 60</b></li>
-                            <li><span>Egg Fry</span><b>৳ 15</b></li>
-                            <li><span>Salad</span><b>৳ 5</b></li>
-                        </ul>
-                        <!-- <p style="margin-top:12px"><span class="muted">Total</span> <b style="float:right">৳ 110</b></p> -->
-                    </div>
-                </div>
-
-                <div class="card">
-                    <h2 style="color: rgb(30, 30, 159);">Previous Menus</h2>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Breakfast</th>
-                                <th>Lunch</th>
-                                <th>Dinner</th>
-                                <!-- <th>Day Total</th> -->
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>16 Oct 2026</td>
-                                <td>Ruti, Dal, Egg</td>
-                                <td>Rice, Fish Curry</td>
-                                <td>Polao, Chicken Roast</td>
-                                <!-- <td><b>৳ 245</b></td> -->
-                            </tr>
-                            <tr>
-                                <td>15 Oct 2026</td>
-                                <td>Paratha, Bhaji</td>
-                                <td>Rice, Beef, Dal</td>
-                                <td>Rice, Fish, Vegetables</td>
-                                <!-- <td><b>৳ 238</b></td> -->
-                            </tr>
-                            <tr>
-                                <td>14 Oct 2026</td>
-                                <td>Khichuri, Egg</td>
-                                <td>Rice, Chicken</td>
-                                <td>Ruti, Beef, Dal</td>
-                                <!-- <td><b>৳ 250</b></td> -->
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
+  <script src="js/data.js"></script>
   <script src="js/common.js"></script>
-</body>
+  <script>
+    // today's menu is whatever the provost saved on the admin dining page
+    var menu = getMenu();
+    document.getElementById('menuDate').textContent = fmtDate(todayISO()) + ' · prices in Taka';
 
+    document.getElementById('meals').innerHTML = Object.keys(menu.meals).map(function (m) {
+      var meal = menu.meals[m];
+      return '<div class="card"><div class="meal-head"><h3>' + MENU_ICON[m] + '<span>' + m + '</span></h3>' +
+        '<span class="tag info">' + esc(meal.time) + '</span></div><ul class="meal-items">' +
+        meal.items.map(function (i) {
+          return '<li><span>' + esc(i.name) + '</span><i class="lead"></i><b>' + money(i.price) + '</b></li>';
+        }).join('') + '</ul></div>';
+    }).join('');
+
+    document.getElementById('history').innerHTML = getMenuHistory().map(function (h) {
+      return '<tr><td>' + fmtDate(h.iso) + '</td><td>' + esc(h.Breakfast) + '</td><td>' + esc(h.Lunch) + '</td><td>' + esc(h.Dinner) + '</td></tr>';
+    }).join('') || '<tr><td colspan="4" class="empty">No previous menus.</td></tr>';
+  </script>
+</body>
 </html>

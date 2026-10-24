@@ -7,27 +7,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>HallEase – Register</title>
 
-    <!-- <link rel="stylesheet" href="css/style.css"> -->
-    <link rel="stylesheet" href="css/register.css">
+        <link rel="stylesheet" href="css/auth.css">
 </head>
 
 <body>
-    <div class="auth">
+    <div class="auth wide-form">
 
         <section class="hero">
-            <div class="logo" style="padding: 0">
-                <span class="mark">🏛️</span>HallEase
+            <div class="logo"><span class="mark">H</span>HallEase</div>
+            <div>
+                <h1>Join your hall community.</h1>
+                <p>Register with your university registration number. Your room, fees and complaints will be waiting.</p>
             </div>
-
-            <h1>Join your hall community.</h1>
-
-            <p style="opacity: 0.85; font-size: 17px">
-                Register with your university registration number to get started.
-            </p>
+            <div></div>
         </section>
 
         <section class="form">
-            <form class="box" onsubmit="event.preventDefault(); location.href='index.html'">
+            <form class="box" id="regForm">
 
                 <h2>Create account</h2>
 
@@ -85,14 +81,8 @@
 
                         <select id="department" name="department" required>
                             <option value="" disabled selected>Select department</option>
-                            <option value="CSE">CSE</option>
-                            <option value="EEE">EEE</option>
-                            <option value="BBA">CEP</option>
-                            <option value="English">English</option>
-                            <option value="CSE">SWE</option>
-                            <option value="EEE">CEE</option>
-                            <option value="BBA">BBA</option>
-                            <option value="English">BANGLA</option>
+                            <option>CSE</option><option>EEE</option><option>SWE</option><option>CEP</option>
+                            <option>CEE</option><option>BBA</option><option>English</option><option>Bangla</option>
                         </select>
                     </div>
 
@@ -132,13 +122,14 @@
                     </div>
                 </div>
 
-                <button class="btn block" type="submit">
+                <p class="err" id="err" hidden></p>
+                <button class="btn" type="submit">
                     Register
                 </button>
 
-                <p class="muted" style="margin-top: 16px; text-align: center">
+                <p class="alt">
                     Already registered?
-                    <a href="index.html" style="color: var(--brand); font-weight: 600">
+                    <a href="index.html" >
                         Login
                     </a>
                 </p>
@@ -147,6 +138,16 @@
         </section>
 
     </div>
+<script>
+  document.getElementById('regForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err');
+    var pw = document.getElementById('password').value, cf = document.getElementById('confirmPassword').value;
+    if (pw.length < 6) { err.textContent = 'Password must be at least 6 characters.'; err.hidden = false; return; }
+    if (pw !== cf) { err.textContent = 'Passwords do not match.'; err.hidden = false; return; }
+    location.href = 'index.html';
+  });
+</script>
 </body>
 
 </html>

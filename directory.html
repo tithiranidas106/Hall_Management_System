@@ -4,46 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - Directories</title>
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-role="student" data-page="directory.html" data-title="Directories">
 
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
-
-    <div class="nav-label">Main</div>
-    <a href="dashboard.html">🏠 Dashboard</a>
-    <a href="profile.html">👤 My Profile</a>
-    <a href="feed.html">💬 Community Feed</a>
-    <a href="notices.html">📢 Notice Board</a>
-
-    <div class="nav-label">Services</div>
-    <a href="directory.html" class="active">🎓 Directories</a>
-    <a href="dining.html">🍽️ Dining</a>
-    <a href="complaints.html">📝 Complaint Box</a>
-    <a href="payments.html">💳 Payments</a>
-    <a href="late-entry.html">🌙 Late Entry</a>
-    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
-
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
-  </div>
+  <aside class="sidebar" id="sidebar"></aside>
 
   <div class="main">
-    <div class="topbar">
-      <h1>Directories</h1>
-      <div class="top-right">
-        <a href="notifications.html" class="bell">🔔 4</a>
-        <div class="user">
-          <div class="avatar">T</div>
-          <div><b>Tithi</b><br><span class="muted">Student - Room 214</span></div>
-        </div>
-      </div>
-    </div>
+    <header class="topbar" id="topbar"></header>
 
-    <div class="content">
-
+    <main class="content">
       <div class="card">
         <div class="tabs" id="filters">
           <button class="on" data-f="Student">Students</button>
@@ -57,37 +27,30 @@
         <p class="muted" id="count" style="margin-bottom:6px"></p>
         <div id="list"></div>
       </div>
-    </div>
+    </main>
   </div>
 
+  <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    var people = [
-      {t:'Student', name:'Tithi', sub:'Reg 2023331084', dept:'CSE', room:'214'},
-      {t:'Student', name:'Meghla Akter', sub:'Reg 2023331102', dept:'CSE', room:'216'},
-      {t:'Student', name:'Nusrat Jahan', sub:'Reg 2022231045', dept:'EEE', room:'215'},
-      {t:'Student', name:'Farzana Rahman', sub:'Reg 2022331019', dept:'BBA', room:'118'},
-      {t:'Student', name:'Sadia Islam', sub:'Reg 2021231077', dept:'English', room:'120'},
-      {t:'Student', name:'Mim Chowdhury', sub:'Reg 2023431008', dept:'Physics', room:'302'},
-      {t:'Student', name:'Rumana Haque', sub:'Reg 2022131056', dept:'Mathematics', room:'305'},
-      {t:'Student', name:'Anika Tabassum', sub:'Reg 2021331033', dept:'CSE', room:'210'},
-      {t:'Authority', name:'Dr. Shamima Nasrin', sub:'Provost', dept:'', room:'Provost Office', phone:'01711-000001'},
-      {t:'Authority', name:'Dr. Rokeya Sultana', sub:'Assistant Provost', dept:'', room:'Provost Office', phone:'01711-000002'},
-      {t:'Authority', name:'Farhana Yasmin', sub:'Assistant Provost', dept:'', room:'Provost Office', phone:'01711-000003'},
-      {t:'Staff', name:'Abdul Karim', sub:'Dining Manager', dept:'', room:'Dining Hall', phone:'01811-000011'},
-      {t:'Staff', name:'Salma Begum', sub:'Housekeeping Supervisor', dept:'', room:'Ground Floor', phone:'01811-000012'},
-      {t:'Staff', name:'Md. Jalal Uddin', sub:'Security Guard (Night)', dept:'', room:'Main Gate', phone:'01811-000013'}
+    var AUTHORITY = [
+      {name:'Dr. Shamima Nasrin', sub:'Provost', phone:'01711-000001', room:'Provost Office'},
+      {name:'Dr. Rokeya Sultana', sub:'Assistant Provost', phone:'01711-000002', room:'Provost Office'},
+      {name:'Farhana Yasmin', sub:'Assistant Provost', phone:'01711-000003', room:'Provost Office'}
     ];
-    var tab = 'Student';
-    var deptSel = document.getElementById('dept');
-    people.forEach(function (p) {}); 
+
+    var people = STUDENTS.map(function (s) { return {t:'Student', name:s.name, sub:'Reg ' + s.reg, dept:s.dept, room:s.room}; })
+      .concat(AUTHORITY.map(function (a) { return {t:'Authority', name:a.name, sub:a.sub, dept:'', room:a.room, phone:a.phone}; }))
+      .concat(STAFF.map(function (s) { return {t:'Staff', name:s.name, sub:s.role, dept:'', room:s.place, phone:s.phone}; }));
+
+    var tab = 'Student', deptSel = document.getElementById('dept');
+
     Array.from(new Set(people.filter(function (p) { return p.dept; }).map(function (p) { return p.dept; }))).sort().forEach(function (d) {
       var o = document.createElement('option'); o.textContent = d; o.value = d; deptSel.appendChild(o);
     });
 
     function render() {
-      var q = document.getElementById('q').value.toLowerCase().trim();
-      var d = deptSel.value;
+      var q = document.getElementById('q').value.toLowerCase().trim(), d = deptSel.value;
       deptSel.style.display = tab === 'Student' ? '' : 'none';
       var shown = people.filter(function (p) {
         if (p.t !== tab) return false;
@@ -98,10 +61,11 @@
       var box = document.getElementById('list');
       if (!shown.length) { box.innerHTML = '<div class="empty">No one found.</div>'; return; }
       box.innerHTML = shown.map(function (p) {
-        var right = p.t === 'Student' ? '<span class="tag info">' + esc(p.dept) + '</span><div class="muted">Room ' + esc(p.room) + '</div>'
-                                      : '<div>📞 ' + esc(p.phone) + '</div><div class="muted">' + esc(p.room) + '</div>';
+        var right = p.t === 'Student'
+          ? '<span class="tag info">' + esc(p.dept) + '</span><div class="muted">Room ' + esc(p.room) + '</div>'
+          : '<div>' + esc(p.phone) + '</div><div class="muted">' + esc(p.room) + '</div>';
         return '<div class="item-row"><div class="person grow"><div class="avatar">' + esc(p.name.replace(/^Dr\. /, '').charAt(0)) + '</div>' +
-          '<div><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.sub) + '</div></div></div><div style="text-align:right">' + right + '</div></div>';
+          '<div><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.sub) + '</div></div></div><div class="text-right">' + right + '</div></div>';
       }).join('');
     }
 

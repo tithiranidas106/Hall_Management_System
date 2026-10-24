@@ -4,52 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HallEase - Late Entry Records</title>
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-role="provost" data-page="admin-late-entry.html" data-title="Late Entry Records">
 
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
-
-    <div class="nav-label">Overview</div>
-    <a href="admin-dashboard.html">📊 Admin Dashboard</a>
-
-    <div class="nav-label">Manage</div>
-    <a href="admin-notices.html">📢 Notices</a>
-    <a href="admin-dining.html">🍽️ Dining Menu</a>
-    <a href="admin-complaints.html">📝 Complaints</a>
-    <a href="admin-payments.html">💳 Payments</a>
-    <a href="admin-late-entry.html" class="active">🌙 Late Entry Records</a>
-    <a href="admin-people.html">🎓 Students &amp; Staff</a>
-
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
-  </div>
+  <aside class="sidebar" id="sidebar"></aside>
 
   <div class="main">
-    <div class="topbar">
-      <h1>Late Entry Records</h1>
-      <div class="top-right">
-        <div class="user">
-          <div class="avatar">P</div>
-          <div><b>Dr. Shamima Nasrin</b><br><span class="muted">Provost</span></div>
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="card">
+        <div class="row wrap" style="margin-bottom:12px">
+          <input id="q" type="search" placeholder="Search name, reg or room..." style="flex:1;min-width:200px">
+          <input id="d" type="date" style="width:170px" aria-label="Filter by date">
+        </div>
+        <p class="muted" id="count" style="margin-bottom:6px"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Room</th><th>Reason</th><th>Recorded by</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
         </div>
       </div>
-    </div>
-
-    <div class="content">
-
-      <div class="card">
-        <div class="row wrap" style="margin-bottom:12px"><input id="q" type="search" placeholder="Search name, reg or room..." style="flex:1;min-width:200px"><input id="d" type="date" style="width:170px"></div>
-        <p class="muted" id="count"></p>
-        <table><thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Room</th><th>Reason</th><th>Recorded by</th></tr></thead><tbody id="rows"></tbody></table>
-      </div>
-    </div>
+    </main>
   </div>
 
-  <script src="js/common.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
   <script>
     var late = load(LATE_KEY, LATE_SEED);
     function render() {
@@ -58,10 +40,13 @@
         .sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.time.localeCompare(a.time); });
       document.getElementById('count').textContent = s.length + ' record(s)';
       document.getElementById('rows').innerHTML = s.map(function (l) {
-        return '<tr><td>' + fmtDate(l.iso) + '</td><td>' + fmtTime(l.time) + '</td><td>' + esc(l.name) + '<div class="muted">' + l.reg + '</div></td><td>' + esc(l.room) + '</td><td>' + esc(l.reason) + '</td><td>' + esc(l.by) + '</td></tr>';
+        return '<tr><td>' + fmtDate(l.iso) + '</td><td>' + fmtTime(l.time) + '</td><td>' + esc(l.name) + '<div class="muted">' + esc(l.reg) + '</div></td>' +
+          '<td>' + esc(l.room) + '</td><td>' + esc(l.reason) + '</td><td>' + esc(l.by) + '</td></tr>';
       }).join('') || '<tr><td colspan="6" class="empty">No records.</td></tr>';
     }
-    q.addEventListener('input', render); d.addEventListener('change', render); render();
+    document.getElementById('q').addEventListener('input', render);
+    document.getElementById('d').addEventListener('change', render);
+    render();
   </script>
 </body>
 </html>

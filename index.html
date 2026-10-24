@@ -1,51 +1,68 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HallEase – Login</title><link rel="stylesheet" href="css/style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase – Login</title>
+  <link rel="stylesheet" href="css/auth.css">
+</head>
 <body>
 <div class="auth">
   <section class="hero">
-    <div class="logo" style="padding:0"><span class="mark">🏛️</span>HallEase</div>
-    <h1>Your hall, one website.</h1>
-    <p style="opacity:.85;font-size:17px">Notices, dining, complaints, payments and community — all in one place.</p>
-     <ul style="margin-top:24px">
-      <li>📢 Instant notices &amp; notifications</li>
-      <li>🍽️ Daily dining menu with prices</li>
-      <li>📝 Complaint box </li>
-      <li>💳 Hall fee tracking</li>
-    </ul>
- 
+    <div class="logo"><span class="mark">H</span>HallEase</div>
+
+    <div>
+      <h1>Notices, meals and fees without the queue.</h1>
+      <p>Everything your hall office pins to the board, in one place for students, the provost, staff and security.</p>
+    </div>
+
+    <div class="slips" aria-hidden="true">
+      <div class="slip"><small>Notice · Provost Office</small><b>Hall fee deadline extended</b><span>Pay at the accounts office by 31 October.</span></div>
+      <div class="slip"><small>Tonight's dinner · 8:00 to 9:30 PM</small><b>Khichuri and beef curry</b><span>Egg fry and salad on the side.</span></div>
+    </div>
   </section>
+
   <section class="form">
-    <form class="box" onsubmit="return login(event)">
+    <form class="box" id="loginForm" novalidate>
       <h2>Welcome back</h2>
       <p class="muted">Log in to your HallEase account</p>
+
       <div class="roles">
-        <label><input type="radio" name="role" value="student" checked><span> Student</span></label>
-        <label><input type="radio" name="role" value="provost"><span> Provost</span></label>
-        <label><input type="radio" name="role" value="staff"><span> Staff</span></label>
-        <label><input type="radio" name="role" value="security"><span> Security</span></label>
+        <label><input type="radio" name="role" value="student" checked><span>Student</span></label>
+        <label><input type="radio" name="role" value="provost"><span>Provost</span></label>
+        <label><input type="radio" name="role" value="staff"><span>Staff</span></label>
+        <label><input type="radio" name="role" value="security"><span>Security</span></label>
+      </div>
+
+      <div class="field">
+        <label for="uid">Registration Number / ID</label>
+        <input id="uid" placeholder="Enter your registration number or ID" autocomplete="username">
       </div>
       <div class="field">
-    <label>Registration Number /ID</label>
-    <input placeholder="Enter your registration number or ID" required>
-</div>
+        <label for="pw">Password</label>
+        <input id="pw" type="password" placeholder="Enter your password" autocomplete="current-password">
+      </div>
+      <p class="err" id="err" hidden></p>
 
-<div class="field">
-    <label>Password</label>
-    <input type="password" placeholder="Enter your password" required>
-</div>
-      <button class="btn block" type="submit">Login</button>
-      <p class="muted" style="margin-top:16px;text-align:center">New student? <a href="register.html" style="color:#2f5bea;font-weight:600">Create an account</a></p>
+      <button class="btn" type="submit">Login</button>
+      <p class="alt">New student? <a href="register.html">Create an account</a></p>
     </form>
   </section>
 </div>
+
 <script>
-function login(e) {
-  e.preventDefault();
-  var role = document.querySelector('input[name=role]:checked').value;
+  // demo only: no password check until the Go backend is connected
   var go = {student:'dashboard.html', provost:'admin-dashboard.html', security:'security-dashboard.html', staff:'staff.html'};
-  location.href = go[role];
-  return false;
-}
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err');
+    if (!document.getElementById('uid').value.trim() || !document.getElementById('pw').value) {
+      err.textContent = 'Please enter your ID and password.';
+      err.hidden = false;
+      return;
+    }
+    location.href = go[document.querySelector('input[name=role]:checked').value];
+  });
 </script>
-</body></html>
+</body>
+</html>

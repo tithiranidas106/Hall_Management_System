@@ -1,218 +1,70 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>HallEase - Notice Board</title>
-    <link rel="stylesheet" href="css/notices.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Notice Board</title>
+  <link rel="stylesheet" href="css/app.css">
 </head>
+<body data-role="student" data-page="notices.html" data-title="Notice Board">
 
-<body>
+  <aside class="sidebar" id="sidebar"></aside>
 
-    <!-- Sidebar -->
-  <div class="sidebar">
-    <div class="logo"><span class="mark">🏛️</span> HallEase</div>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
 
-    <div class="nav-label">Main</div>
-    <a href="dashboard.html">🏠 Dashboard</a>
-    <a href="profile.html">👤 My Profile</a>
-    <a href="feed.html">💬 Community Feed</a>
-    <a href="notices.html" class="active">📢 Notice Board</a>
+    <main class="content">
+      <div class="page-heading">
+        <div>
+          <h2 class="page-title">Hall Notices</h2>
+          <p class="muted">Stay updated with the latest announcements from your hall authority.</p>
+        </div>
+        <span class="notice-count" id="count"></span>
+      </div>
 
-    <div class="nav-label">Services</div>
-    <a href="directory.html">🎓 Directories</a>
-    <a href="dining.html">🍽️ Dining</a>
-    <a href="complaints.html">📝 Complaint Box</a>
-    <a href="payments.html">💳 Payments</a>
-    <a href="late-entry.html">🌙 Late Entry</a>
-    <a href="notifications.html">🔔 Notifications<span class="badge">4</span></a>
+      <div class="search-box">
+        <i data-i="search" data-s="18"></i>
+        <input type="search" id="q" placeholder="Search notices by title or details..." aria-label="Search notices">
+      </div>
 
-    <div class="nav-label">Account</div>
-    <a href="index.html">🚪 Logout</a>
+      <div class="notice-list" id="list"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <div style="color:var(--muted)"><i data-i="search" data-s="32"></i></div>
+        <h3>No notices found</h3>
+        <p>Try searching with a different keyword.</p>
+      </div>
+
+      <p class="footer-note">All notices are published by the Hall Authority.</p>
+    </main>
   </div>
 
-    <!-- Main -->
-    <div class="main">
-
-        <!-- Topbar -->
-        <div class="topbar">
-            <h1>Notice Board</h1>
-
-            <div class="top-right">
-                <a class="notification-link bell" href="notifications.html">
-                    🔔 4
-                </a>
-
-                <div class="user">
-                    <div class="avatar">T</div>
-                    <div>
-                        <b>Tithi</b>
-                        <br>
-                        <span class="muted">Student - Room 214</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Content -->
-        <div class="content">
-
-            <div class="page-heading">
-                <div>
-                    <h2>Hall Notices</h2>
-                    <p class="muted">
-                        Stay updated with the latest announcements from
-                        your hall authority.
-                    </p>
-                </div>
-
-                <span class="notice-count">4 Notices</span>
-            </div>
-
-            <!-- Search -->
-            <div class="search-box">
-                <span>🔍</span>
-                <input
-                    type="search"
-                    id="noticeSearch"
-                    placeholder="Search notices by title or details..."
-                    aria-label="Search notices"
-                >
-            </div>
-
-            <!-- Notice List -->
-            <div class="notice-list" id="noticeList">
-
-                <article class="card notice-card">
-                    <div class="notice-top">
-                        <span class="notice-category">Payment</span>
-                        <span class="tag bad">New</span>
-                    </div>
-
-                    <h3>Hall Fee Deadline Extended</h3>
-
-                    <p class="notice-meta">
-                        Provost Office
-                        <span>•</span>
-                        15 Oct 2026
-                    </p>
-
-                    <p class="notice-description">
-                        The last date for paying the hall fee for the
-                        Fall semester has been extended to 31 October
-                        2026. Students are requested to clear their dues
-                        at the accounts office.
-                    </p>
-
-                </article>
-
-                <article class="card notice-card">
-                    <div class="notice-top">
-                        <span class="notice-category">Maintenance</span>
-                        <span class="tag bad">New</span>
-                    </div>
-
-                    <h3>Water Tank Cleaning on Sunday</h3>
-
-                    <p class="notice-meta">
-                        Hall Authority
-                        <span>•</span>
-                        13 Oct 2026
-                    </p>
-
-                    <p class="notice-description">
-                        Water supply will remain off from 9 AM to 2 PM
-                        this Sunday for tank cleaning. Please store
-                        enough water in advance.
-                    </p>
-
-                </article>
-
-                <article class="card notice-card">
-                    <div class="notice-top">
-                        <span class="notice-category">Event</span>
-                    </div>
-
-                    <h3>Hall Cultural Night Registration</h3>
-
-                    <p class="notice-meta">
-                        Provost Office
-                        <span>•</span>
-                        10 Oct 2026
-                    </p>
-
-                    <p class="notice-description">
-                        Interested students can register their names
-                        for the Hall Cultural Night with the Cultural
-                        Secretary by 25 October.
-                    </p>
-
-                </article>
-
-                <article class="card notice-card">
-                    <div class="notice-top">
-                        <span class="notice-category">Dining</span>
-                    </div>
-
-                    <h3>Dining Rules Updated</h3>
-
-                    <p class="notice-meta">
-                        Hall Authority
-                        <span>•</span>
-                        2 Oct 2026
-                    </p>
-
-                    <p class="notice-description">
-                        Meal tokens must be collected before 8 PM for
-                        dinner. Guests need prior permission from the
-                        dining manager.
-                    </p>
-
-                </article>
-
-                <!-- No search results -->
-                <div class="empty-state" id="emptyState" hidden>
-                    <div class="empty-icon">🔎</div>
-                    <h3>No notices found</h3>
-                    <p>Try searching with a different keyword.</p>
-                </div>
-
-            </div>
-
-            <p class="footer-note">
-                All notices are published by the Hall Authority.
-            </p>
-
-        </div>
-    </div>
-
-    <!-- Search functionality -->
-    <script>
-        const searchInput = document.getElementById("noticeSearch");
-        const noticeCards = document.querySelectorAll(".notice-card");
-        const emptyState = document.getElementById("emptyState");
-
-        searchInput.addEventListener("input", function () {
-            const query = this.value.toLowerCase().trim();
-            let visibleCount = 0;
-
-            noticeCards.forEach(function (card) {
-                const text = card.textContent.toLowerCase();
-                const matched = text.includes(query);
-
-                card.hidden = !matched;
-
-                if (matched) {
-                    visibleCount++;
-                }
-            });
-
-            emptyState.hidden = visibleCount !== 0;
-        });
-    </script>
-
+  <script src="js/data.js"></script>
   <script src="js/common.js"></script>
+  <script>
+    // notices come from the same list the provost edits on the admin page
+    var notices = getNotices().sort(function (a, b) { return b.iso.localeCompare(a.iso); });
+
+    function render() {
+      var q = document.getElementById('q').value.toLowerCase().trim();
+      var shown = notices.filter(function (n) {
+        return (n.title + ' ' + n.body + ' ' + n.cat + ' ' + n.by).toLowerCase().indexOf(q) !== -1;
+      });
+      document.getElementById('count').textContent = notices.length + (notices.length === 1 ? ' Notice' : ' Notices');
+      document.getElementById('list').innerHTML = shown.map(function (n) {
+        return '<article class="card notice-card" style="--cat:' + catColor(n.cat) + '">' +
+          '<div class="notice-top"><span class="tag cat-tag">' + esc(n.cat) + '</span>' +
+          '<span class="notice-tags">' + (n.edited ? '<span class="tag gray">Edited</span>' : '') +
+          (daysAgo(n.iso) <= 10 ? '<span class="tag brass">New</span>' : '') + '</span></div>' +
+          '<h3>' + esc(n.title) + '</h3>' +
+          '<p class="notice-meta">' + esc(n.by) + '<span>·</span>' + fmtDate(n.iso) + '</p>' +
+          '<p class="notice-body">' + esc(n.body) + '</p></article>';
+      }).join('');
+      document.getElementById('emptyState').hidden = shown.length !== 0;
+    }
+
+    document.getElementById('q').addEventListener('input', render);
+    render();
+  </script>
 </body>
 </html>
