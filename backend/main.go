@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"log"
 	"net/http"
 	"os"
@@ -9,9 +10,17 @@ import (
 	"github.com/joho/godotenv"
 )
 
+//go:embed schema.sql
+var schemaSQL string
+
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Println("Could not load .env file")
+	}
+
+	// fail at start-up, not at the first login, when the signing secret is not configured
+	if _, err := jwtSecret(); err != nil {
+		log.Fatal(err, " - set a random value of at least 32 characters in backend/.env")
 	}
 
 	db, err := ConnectDatabase()
@@ -21,6 +30,12 @@ func main() {
 	defer db.Close()
 
 	log.Println("PostgreSQL connected successfully!")
+
+	// create / update tables, then make sure the provost, admin, staff and security accounts exist
+	if _, err := db.Exec(schemaSQL); err != nil {
+		log.Fatal("Could not apply schema.sql: ", err)
+	}
+	SeedDemoUsers(db)
 
 	router := gin.Default()
 
@@ -43,6 +58,19 @@ func main() {
 	router.POST("/api/register", authHandler.Register)
 
 	router.POST("/api/login", authHandler.Login)
+
+	// Logged-in routes
+	secured := router.Group("/api", AuthRequired(db))
+	secured.GET("/me", authHandler.Me)
+
+	// Admin panel areas. Add the real handlers inside these groups:
+	//   provost -> everything, admin_dining -> dining, admin_payment -> payments,
+	//   admin_maintenance -> notices + complaints
+	secured.Group("/admin/dining", RequireRoles(DiningRoles...))
+	secured.Group("/admin/payments", RequireRoles(PaymentRoles...))
+	secured.Group("/admin/notices", RequireRoles(MaintenanceRoles...))
+	secured.Group("/admin/complaints", RequireRoles(MaintenanceRoles...))
+	secured.Group("/admin/people", RequireRoles(ProvostOnly...))
 
 	// Backend health check
 	router.GET("/api/health", func(c *gin.Context) {

@@ -17,9 +17,9 @@
       <div class="profile-grid">
 
         <div class="card" style="text-align:center">
-          <div class="avatar lg" id="bigAvatar" style="margin:0 auto 14px">T</div>
-          <h2 style="justify-content:center;margin-bottom:4px" id="cardName">Tithi</h2>
-          <p class="muted">Reg: 2023331084</p>
+          <div class="avatar lg" id="bigAvatar" style="margin:0 auto 14px"></div>
+          <h2 style="justify-content:center;margin-bottom:4px" id="cardName"></h2>
+          <p class="muted" id="cardReg"></p>
           <p style="margin:12px 0 16px"><span class="tag info">Student</span> <span class="tag ok">Active</span></p>
           <label class="attach-btn" for="pic" style="justify-content:center;width:100%"><i data-i="camera"></i> Change picture</label>
           <input type="file" id="pic" accept="image/*">
@@ -50,20 +50,22 @@
   <script src="js/common.js"></script>
   <script>
     var $ = function (id) { return document.getElementById(id); };
-    var PROFILE_KEY = 'hallease_profile';
+    // one profile per account, filled from the account the student registered with
+    var PROFILE_KEY = 'hallease_profile_' + ME.reg;
     var profile = load(PROFILE_KEY, {
-      name: 'Tithi', reg: '2023331084', phone: '01712-345678', email: 'tithi@example.com',
-      dept: 'Computer Science & Engineering', session: '2020-21', room: '214 (East Wing)'
+      name: ME.name, reg: ME.reg, phone: (ACCOUNT && ACCOUNT.phone) || '', email: (ACCOUNT && ACCOUNT.email) || '',
+      dept: (ACCOUNT && ACCOUNT.department) || '', session: (ACCOUNT && ACCOUNT.session) || '', room: ME.room
     });
 
     function fill() {
       Object.keys(profile).forEach(function (k) { if ($(k)) $(k).value = profile[k]; });
       $('cardName').textContent = profile.name;
+      $('cardReg').textContent = 'Reg: ' + profile.reg;
     }
 
     // profile picture (also shown in the top bar)
     function showPic() {
-      var pic = load('hallease_avatar', null);
+      var pic = load(AVATAR_KEY, null);
       var content = pic ? '<img src="' + pic + '" alt="Profile picture">' : esc(initials(profile.name));
       $('bigAvatar').innerHTML = content;
       var small = document.querySelector('.topbar .avatar');
@@ -77,14 +79,14 @@
       if (!file) return;
       readImage(file, 400, function (url, problem) {
         if (!url) { toast(problem); return; }
-        if (!save('hallease_avatar', url)) { toast('Could not save this picture.'); return; }
+        if (!save(AVATAR_KEY, url)) { toast('Could not save this picture.'); return; }
         showPic();
         toast('Profile picture updated');
       });
     });
 
     $('removePic').addEventListener('click', function () {
-      try { localStorage.removeItem('hallease_avatar'); } catch (e) {}
+      try { localStorage.removeItem(AVATAR_KEY); } catch (e) {}
       showPic();
       toast('Picture removed');
     });
