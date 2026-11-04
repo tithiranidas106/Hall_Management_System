@@ -31,11 +31,11 @@ func main() {
 
 	log.Println("PostgreSQL connected successfully!")
 
-	// create / update tables, then make sure the provost, admin, staff and security accounts exist
+	// create / update tables, then bootstrap only the default Provost account
 	if _, err := db.Exec(schemaSQL); err != nil {
 		log.Fatal("Could not apply schema.sql: ", err)
 	}
-	SeedDemoUsers(db)
+	SeedProvostAccount(db)
 
 	router := gin.Default()
 
@@ -63,14 +63,15 @@ func main() {
 	secured := router.Group("/api", AuthRequired(db))
 	secured.GET("/me", authHandler.Me)
 
-	// Admin panel areas. Add the real handlers inside these groups:
+	// Admin panel authorization groups for existing feature APIs:
 	//   provost -> everything, admin_dining -> dining, admin_payment -> payments,
-	//   admin_maintenance -> notices + complaints
+	//   admin_maintenance -> notices + complaints. Personnel management is registered below.
 	secured.Group("/admin/dining", RequireRoles(DiningRoles...))
 	secured.Group("/admin/payments", RequireRoles(PaymentRoles...))
 	secured.Group("/admin/notices", RequireRoles(MaintenanceRoles...))
 	secured.Group("/admin/complaints", RequireRoles(MaintenanceRoles...))
-	secured.Group("/admin/people", RequireRoles(ProvostOnly...))
+	peopleHandler := &PeopleHandler{DB: db}
+	registerPeopleRoutes(secured, peopleHandler)
 
 	// Backend health check
 	router.GET("/api/health", func(c *gin.Context) {

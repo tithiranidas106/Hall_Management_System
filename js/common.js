@@ -89,7 +89,7 @@ var NAV = {
       label: 'Manage', items: [
         ['admin-notices.html', 'megaphone', 'Notices'], ['admin-dining.html', 'utensils', 'Dining Menu'],
         ['admin-complaints.html', 'clipboard', 'Complaints'], ['admin-payments.html', 'card', 'Payments'],
-        ['admin-late-entry.html', 'moon', 'Late Entry Records'], ['admin-people.html', 'grad', 'Students & Staff']]
+        ['admin-late-entry.html', 'moon', 'Late Entry Records'], ['admin-people.html', 'grad', 'Manage Hall Members']]
     },
     { label: 'Account', items: [['index.html', 'logout', 'Logout']] }
   ],

@@ -23,3 +23,18 @@ var (
 	ProvostOnly      = []string{RoleProvost}
 	AnyAdminRoles    = []string{RoleProvost, RoleAdminDining, RoleAdminPayment, RoleAdminMaintenance}
 )
+
+// Only the Provost may create personnel accounts, and only these non-student roles
+// can be assigned through POST /api/admin/people.
+var assignablePersonnelRoles = map[string]struct{}{
+	RoleStaff:            {},
+	RoleSecurity:         {},
+	RoleAdminDining:      {},
+	RoleAdminPayment:     {},
+	RoleAdminMaintenance: {},
+}
+
+func isAssignablePersonnelRole(role string) bool {
+	_, ok := assignablePersonnelRoles[role]
+	return ok
+}

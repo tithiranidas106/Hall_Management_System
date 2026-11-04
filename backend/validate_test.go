@@ -41,7 +41,6 @@ func TestInvalidRequests(t *testing.T) {
 		{"short reg number", func(r *RegisterRequest) { r.RegistrationNumber = "12" }, "Registration number"},
 		{"reg number with symbols", func(r *RegisterRequest) { r.RegistrationNumber = "20;DROP" }, "Registration number"},
 		{"reserved id provost01", func(r *RegisterRequest) { r.RegistrationNumber = "provost01" }, "not available"},
-		{"reserved id STAFF01", func(r *RegisterRequest) { r.RegistrationNumber = "STAFF01" }, "not available"},
 		{"bad phone", func(r *RegisterRequest) { r.Phone = "abc" }, "phone"},
 		{"bad email", func(r *RegisterRequest) { r.Email = "not-an-email" }, "email"},
 		{"email with display name", func(r *RegisterRequest) { r.Email = "Bob <bob@x.com>" }, "email"},
@@ -73,15 +72,33 @@ func TestNoRoleFieldInRegisterRequest(t *testing.T) {
 	}
 }
 
-func TestSeedRolesAreKnown(t *testing.T) {
-	known := map[string]bool{RoleStudent: true, RoleProvost: true, RoleAdminDining: true, RoleAdminPayment: true,
-		RoleAdminMaintenance: true, RoleStaff: true, RoleSecurity: true}
-	for _, u := range seedUsers {
-		if !known[u.Role] {
-			t.Errorf("seed user %s has unknown role %q", u.LoginID, u.Role)
+func TestSeedCreatesOnlyOneDefaultProvost(t *testing.T) {
+	if len(seedUsers) != 1 {
+		t.Fatalf("expected exactly one seeded account, got %d", len(seedUsers))
+	}
+	u := seedUsers[0]
+	if u.Role != RoleProvost {
+		t.Fatalf("the only seeded account must be Provost, got role %q", u.Role)
+	}
+	if u.LoginID != "provost01" {
+		t.Fatalf("unexpected default Provost login ID %q", u.LoginID)
+	}
+	if !strings.Contains(u.Email, "@") {
+		t.Fatalf("default Provost email is invalid: %q", u.Email)
+	}
+}
+
+func TestOnlyPersonnelRolesAreAssignable(t *testing.T) {
+	allowed := []string{RoleStaff, RoleSecurity, RoleAdminDining, RoleAdminPayment, RoleAdminMaintenance}
+	for _, role := range allowed {
+		if !isAssignablePersonnelRole(role) {
+			t.Errorf("personnel role %q should be assignable", role)
 		}
-		if !strings.Contains(u.Email, "@") {
-			t.Errorf("seed user %s has bad email", u.LoginID)
+	}
+	rejected := []string{RoleStudent, RoleProvost, "", "administrator", "ADMIN_DINING"}
+	for _, role := range rejected {
+		if isAssignablePersonnelRole(role) {
+			t.Errorf("role %q must not be assignable through personnel creation", role)
 		}
 	}
 }

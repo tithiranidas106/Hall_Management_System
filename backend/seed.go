@@ -16,74 +16,69 @@ type seedUser struct {
 	Role    string
 }
 
-// Default password for LOCAL DEVELOPMENT demo accounts only.
-// Override it with DEMO_PASSWORD in .env. It is never used when APP_ENV=production.
-const defaultDemoPassword = "Hall@12345"
+// Only this bootstrap account is created automatically.
+// Other personnel accounts must be created by an authenticated Provost.
+const defaultProvostPassword = "Hall@12345"
 
-// Accounts that cannot self-register (students register on register.html).
 var seedUsers = []seedUser{
 	{"provost01", "Dr. Shamima Nasrin", "01811-100001", "provost@hallease.local", RoleProvost},
-	{"admin.dining", "Dining Admin", "01811-100002", "admin.dining@hallease.local", RoleAdminDining},
-	{"admin.payment", "Payment Admin", "01811-100003", "admin.payment@hallease.local", RoleAdminPayment},
-	{"admin.maintenance", "Maintenance Admin", "01811-100004", "admin.maintenance@hallease.local", RoleAdminMaintenance},
-	{"staff01", "Abdul Karim", "01811-222001", "karim@hallease.local", RoleStaff},
-	{"staff02", "Jamal Mia", "01811-222002", "jamal@hallease.local", RoleStaff},
-	{"staff03", "Salma Khatun", "01811-222003", "salma@hallease.local", RoleStaff},
-	{"staff04", "Rahim Sheikh", "01811-222004", "rahim@hallease.local", RoleStaff},
-	{"security01", "Md. Jalal Uddin", "01811-000013", "jalal@hallease.local", RoleSecurity},
 }
 
-// SeedDemoUsers creates the accounts above when they do not exist yet. It never changes
-// or overwrites an existing account.
+// SeedProvostAccount creates the single default Provost account when it does not exist.
+// It never changes an existing account and never creates staff, security, or admin accounts.
 //
-//	SEED_DEMO_USERS=false  -> do nothing
-//	APP_ENV=production     -> do nothing unless SEED_DEMO_USERS=true AND DEMO_PASSWORD is set
-func SeedDemoUsers(db *sql.DB) {
-	flag := os.Getenv("SEED_DEMO_USERS")
+// SEED_PROVOST=false (or legacy SEED_DEMO_USERS=false) disables seeding.
+// In production, seeding is opt-in and requires PROVOST_PASSWORD (or legacy DEMO_PASSWORD).
+func SeedProvostAccount(db *sql.DB) {
+	flag := os.Getenv("SEED_PROVOST")
+	if flag == "" {
+		// Keep compatibility with existing local .env files.
+		flag = os.Getenv("SEED_DEMO_USERS")
+	}
 	production := os.Getenv("APP_ENV") == "production"
-	password := os.Getenv("DEMO_PASSWORD")
 
 	if flag == "false" || (production && flag != "true") {
 		return
 	}
+
+	password := os.Getenv("PROVOST_PASSWORD")
+	if password == "" {
+		password = os.Getenv("DEMO_PASSWORD") // backwards compatibility
+	}
 	if password == "" {
 		if production {
-			log.Println("seed: skipped, set DEMO_PASSWORD to create accounts in production")
+			log.Println("seed: skipped; set PROVOST_PASSWORD to create the default Provost account")
 			return
 		}
-		password = defaultDemoPassword
+		password = defaultProvostPassword
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		log.Println("seed: could not hash password:", err)
+		log.Println("seed: could not hash Provost password:", err)
 		return
 	}
 
-	created := 0
-	for _, u := range seedUsers {
-		// WHERE NOT EXISTS (instead of ON CONFLICT) also works on databases created
-		// before the unique constraints were added.
-		res, err := db.Exec(
-			`INSERT INTO public.users
-			 (name, registration_number, room_number, phone, email, department, session, password_hash, role)
-			 SELECT $1::varchar, $2::varchar, '', $3::varchar, $4::varchar, '', '', $5::text, $6::varchar
-			 WHERE NOT EXISTS (
-			     SELECT 1 FROM public.users WHERE registration_number = $2::varchar OR lower(email) = lower($4::varchar)
-			 )`,
-			u.Name, u.LoginID, u.Phone, u.Email, string(hash), u.Role)
-		if err != nil {
-			log.Println("seed: could not create", u.LoginID, "->", err)
-			continue
-		}
-		if n, _ := res.RowsAffected(); n > 0 {
-			created++
-		}
+	u := seedUsers[0]
+	res, err := db.Exec(
+		`INSERT INTO public.users
+		 (name, registration_number, room_number, phone, email, department, session, password_hash, role)
+		 SELECT $1::varchar, $2::varchar, '', $3::varchar, $4::varchar, '', '', $5::text, $6::varchar
+		 WHERE NOT EXISTS (
+		     SELECT 1 FROM public.users
+		     WHERE lower(registration_number) = lower($2::varchar)
+		        OR lower(email) = lower($4::varchar)
+		 )`,
+		u.Name, u.LoginID, u.Phone, u.Email, string(hash), RoleProvost,
+	)
+	if err != nil {
+		log.Println("seed: could not create default Provost account:", err)
+		return
 	}
 
-	if created > 0 {
-		log.Printf("Demo accounts created: %d (password: DEMO_PASSWORD from .env, otherwise the default in README.md). Change it before real use.", created)
+	if n, _ := res.RowsAffected(); n > 0 {
+		log.Println("seed: created the default Provost account (login ID: provost01). Set PROVOST_PASSWORD in backend/.env to choose its password.")
 	} else {
-		log.Println("Demo accounts already exist.")
+		log.Println("seed: default Provost account already exists or its login ID/email is already in use; existing data was left unchanged.")
 	}
 }

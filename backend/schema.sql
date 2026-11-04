@@ -37,6 +37,18 @@ EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'users.registration_number is not unique: %', SQLERRM;
 END $$;
 
+
+-- Personnel account IDs are normalized to lowercase by the API. This additional
+-- case-insensitive index also protects IDs created by other clients. Existing rows
+-- are never deleted; if legacy case-variant duplicates exist, the warning is logged.
+DO $$
+BEGIN
+    CREATE UNIQUE INDEX IF NOT EXISTS users_registration_number_lower_uq
+        ON public.users (lower(registration_number));
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'users.registration_number is not unique case-insensitively: %', SQLERRM;
+END $$;
+
 DO $$
 BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_uq ON public.users (lower(email));

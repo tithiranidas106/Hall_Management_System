@@ -116,7 +116,7 @@ func validEmail(e string) bool {
 	return at > 0 && strings.Contains(e[at+1:], ".")
 }
 
-// isReservedLoginID stops a student from taking the ID of a demo/staff account.
+// isReservedLoginID reserves the default Provost login ID from public student registration.
 func isReservedLoginID(id string) bool {
 	for _, u := range seedUsers {
 		if strings.EqualFold(u.LoginID, id) {
