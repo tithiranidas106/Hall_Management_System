@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	_ "embed"
 	"log"
 	"net/http"
@@ -13,36 +14,14 @@ import (
 //go:embed schema.sql
 var schemaSQL string
 
-func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Println("Could not load .env file")
-	}
-
-	// fail at start-up, not at the first login, when the signing secret is not configured
-	if _, err := jwtSecret(); err != nil {
-		log.Fatal(err, " - set a random value of at least 32 characters in backend/.env")
-	}
-
-	db, err := ConnectDatabase()
-	if err != nil {
-		log.Fatal("Database connection failed: ", err)
-	}
-	defer db.Close()
-
-	log.Println("PostgreSQL connected successfully!")
-
-	// create / update tables, then bootstrap only the default Provost account
-	if _, err := db.Exec(schemaSQL); err != nil {
-		log.Fatal("Could not apply schema.sql: ", err)
-	}
-	SeedProvostAccount(db)
-
+// newRouter builds every route. main() and the integration tests use the same function.
+func newRouter(db *sql.DB, uploadDir string) *gin.Engine {
 	router := gin.Default()
 
 	// CORS middleware for local development
 	router.Use(func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
-		c.Header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
 		if c.Request.Method == http.MethodOptions {
@@ -72,6 +51,9 @@ func main() {
 	secured.Group("/admin/complaints", RequireRoles(MaintenanceRoles...))
 	peopleHandler := &PeopleHandler{DB: db}
 	registerPeopleRoutes(secured, peopleHandler)
+	registerStudentProfileRoutes(secured, NewStudentProfileHandler(db, uploadDir))
+	registerNoticeRoutes(secured, &NoticeHandler{DB: db})
+	registerComplaintRoutes(secured, &ComplaintHandler{DB: db})
 
 	// Backend health check
 	router.GET("/api/health", func(c *gin.Context) {
@@ -94,6 +76,43 @@ func main() {
 			"database": "hallease_db",
 		})
 	})
+
+	return router
+}
+
+func main() {
+	if err := godotenv.Load(); err != nil {
+		log.Println("Could not load .env file")
+	}
+
+	// fail at start-up, not at the first login, when the signing secret is not configured
+	if _, err := jwtSecret(); err != nil {
+		log.Fatal(err, " - set a random value of at least 32 characters in backend/.env")
+	}
+
+	db, err := ConnectDatabase()
+	if err != nil {
+		log.Fatal("Database connection failed: ", err)
+	}
+	defer db.Close()
+
+	log.Println("PostgreSQL connected successfully!")
+
+	// create / update tables, then bootstrap only the default Provost account
+	if _, err := db.Exec(schemaSQL); err != nil {
+		log.Fatal("Could not apply schema.sql: ", err)
+	}
+	SeedProvostAccount(db)
+
+	uploadDir := os.Getenv("UPLOAD_DIR")
+	if uploadDir == "" {
+		uploadDir = "uploads"
+	}
+	if err := os.MkdirAll(uploadDir, 0o750); err != nil {
+		log.Fatal("Could not create upload folder: ", err)
+	}
+
+	router := newRouter(db, uploadDir)
 
 	port := os.Getenv("PORT")
 	if port == "" {
