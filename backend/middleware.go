@@ -45,7 +45,8 @@ func AuthRequired(db *sql.DB) gin.HandlerFunc {
 		}
 
 		var role string
-		err = db.QueryRow(`SELECT role FROM public.users WHERE id = $1`, int64(uid)).Scan(&role)
+		var tokenVersion int
+		err = db.QueryRow(`SELECT role, token_version FROM public.users WHERE id = $1`, int64(uid)).Scan(&role, &tokenVersion)
 		if errors.Is(err, sql.ErrNoRows) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Account no longer exists."})
 			return
@@ -53,6 +54,13 @@ func AuthRequired(db *sql.DB) gin.HandlerFunc {
 		if err != nil {
 			log.Println("auth: database error:", err)
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "Authentication failed. Please try again."})
+			return
+		}
+
+		// a password change raises token_version: older tokens (no "tv" claim counts as 0) stop working
+		tv, _ := claims["tv"].(float64)
+		if int(tv) != tokenVersion {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Session expired. Please log in again."})
 			return
 		}
 
