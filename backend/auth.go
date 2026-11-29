@@ -47,7 +47,8 @@ func jwtSecret() ([]byte, error) {
 	return []byte(s), nil
 }
 
-func makeToken(userID int64, role string) (string, error) {
+// tokenVersion is users.token_version; changing a password raises it and so invalidates old tokens.
+func makeToken(userID int64, role string, tokenVersion int) (string, error) {
 	secret, err := jwtSecret()
 	if err != nil {
 		return "", err
@@ -56,6 +57,7 @@ func makeToken(userID int64, role string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": userID,
 		"role":    role,
+		"tv":      tokenVersion,
 		"iat":     now.Unix(),
 		"exp":     now.Add(24 * time.Hour).Unix(),
 	}).SignedString(secret)
@@ -140,15 +142,16 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	var (
 		userID                                 int64
 		name, email, passwordHash, role, regNo string
+		tokenVersion                           int
 		roomNumber, phone, department, session string
 	)
 	err := h.DB.QueryRow(
 		`SELECT id, name, email, password_hash, role, registration_number,
-		        COALESCE(room_number, ''), phone, COALESCE(department, ''), COALESCE(session, '')
+		        COALESCE(room_number, ''), phone, COALESCE(department, ''), COALESCE(session, ''), token_version
 		 FROM public.users
 		 WHERE registration_number = $1`,
 		req.ID,
-	).Scan(&userID, &name, &email, &passwordHash, &role, &regNo, &roomNumber, &phone, &department, &session)
+	).Scan(&userID, &name, &email, &passwordHash, &role, &regNo, &roomNumber, &phone, &department, &session, &tokenVersion)
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -166,7 +169,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	tokenString, err := makeToken(userID, role)
+	tokenString, err := makeToken(userID, role, tokenVersion)
 	if err != nil {
 		log.Println("login: could not create token:", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Login is not available right now."})
