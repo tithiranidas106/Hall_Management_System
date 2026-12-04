@@ -51,10 +51,10 @@ function icon(name, size) {
 
 // emoji that older data / strings still contain -> icon name
 var EMOJI_ICON = {
-  '🏠':'home','👤':'user','👥':'users','💬':'chat','📢':'megaphone','🎓':'grad','🍽️':'utensils','🍽':'utensils','📝':'clipboard',
-  '💳':'card','🌙':'moon','☀️':'sun','🌅':'sunrise','🚪':'logout','📊':'chart','🛡️':'shield','🛠️':'wrench','👷':'wrench',
-  '📋':'list','🔍':'search','🔎':'search','🔔':'bell','✅':'check','⏰':'clock','📅':'calendar','📷':'camera','✏️':'edit',
-  '🔒':'lock','ℹ️':'info'
+  '🏠': 'home', '👤': 'user', '👥': 'users', '💬': 'chat', '📢': 'megaphone', '🎓': 'grad', '🍽️': 'utensils', '🍽': 'utensils', '📝': 'clipboard',
+  '💳': 'card', '🌙': 'moon', '☀️': 'sun', '🌅': 'sunrise', '🚪': 'logout', '📊': 'chart', '🛡️': 'shield', '🛠️': 'wrench', '👷': 'wrench',
+  '📋': 'list', '🔍': 'search', '🔎': 'search', '🔔': 'bell', '✅': 'check', '⏰': 'clock', '📅': 'calendar', '📷': 'camera', '✏️': 'edit',
+  '🔒': 'lock', 'ℹ️': 'info'
 };
 
 // fills <i data-i="name"> and any .ico that holds a single emoji with the matching svg
@@ -70,43 +70,233 @@ function paintIcons(root) {
 // ---------- navigation per role ----------
 var NAV = {
   student: [
-    {label:'Main', items:[
-      ['dashboard.html','home','Dashboard'], ['profile.html','user','My Profile'],
-      ['feed.html','chat','Community Feed'], ['notices.html','megaphone','Notice Board']]},
-    {label:'Services', items:[
-      ['directory.html','grad','Directories'], ['dining.html','utensils','Dining'],
-      ['complaints.html','clipboard','Complaint Box'], ['payments.html','card','Payments'],
-      ['late-entry.html','moon','Late Entry'], ['notifications.html','bell','Notifications', true]]},
-    {label:'Account', items:[['index.html','logout','Logout']]}
+    {
+      label: 'Main', items: [
+        ['dashboard.html', 'home', 'Dashboard'], ['profile.html', 'user', 'My Profile'],
+        ['feed.html', 'chat', 'Community Feed'], ['notices.html', 'megaphone', 'Notice Board']]
+    },
+    {
+      label: 'Services', items: [
+        ['directory.html', 'grad', 'Directories'], ['dining.html', 'utensils', 'Dining'],
+        ['complaints.html', 'clipboard', 'Complaint Box'], ['payments.html', 'card', 'Payments'],
+        ['late-entry.html', 'moon', 'Late Entry'], ['notifications.html', 'bell', 'Notifications', true]]
+    },
+    { label: 'Account', items: [['index.html', 'logout', 'Logout']] }
   ],
   provost: [
-    {label:'Overview', items:[['admin-dashboard.html','chart','Admin Dashboard']]},
-    {label:'Manage', items:[
-      ['admin-notices.html','megaphone','Notices'], ['admin-dining.html','utensils','Dining Menu'],
-      ['admin-complaints.html','clipboard','Complaints'], ['admin-payments.html','card','Payments'],
-      ['admin-late-entry.html','moon','Late Entry Records'], ['admin-people.html','grad','Students & Staff']]},
-    {label:'Account', items:[['index.html','logout','Logout']]}
+    { label: 'Overview', items: [['admin-dashboard.html', 'chart', 'Admin Dashboard']] },
+    {
+      label: 'Manage', items: [
+        ['admin-notices.html', 'megaphone', 'Notices'], ['admin-dining.html', 'utensils', 'Dining Menu'],
+        ['admin-complaints.html', 'clipboard', 'Complaints'], ['admin-payments.html', 'card', 'Payments'],
+        ['admin-late-entry.html', 'moon', 'Late Entry Records'], ['admin-people.html', 'grad', 'Manage Hall Members']]
+    },
+    { label: 'Account', items: [['index.html', 'logout', 'Logout']] }
   ],
   security: [
-    {label:'Overview', items:[['security-dashboard.html','shield','Security Dashboard']]},
-    {label:'Gate', items:[
-      ['security-late-entry.html','moon','Record Late Entry'], ['security-log.html','list','Late Entry Log'],
-      ['security-students.html','grad','Student Search']]},
-    {label:'Account', items:[['index.html','logout','Logout']]}
+    { label: 'Overview', items: [['security-dashboard.html', 'shield', 'Security Dashboard']] },
+    {
+      label: 'Gate', items: [
+        ['security-late-entry.html', 'moon', 'Record Late Entry'], ['security-log.html', 'list', 'Late Entry Log'],
+        ['security-students.html', 'grad', 'Student Search']]
+    },
+    { label: 'Account', items: [['index.html', 'logout', 'Logout']] }
   ],
   staff: [
-    {label:'Staff', items:[['staff.html','wrench','My Tasks & Directory']]},
-    {label:'Account', items:[['index.html','logout','Logout']]}
+    { label: 'Staff', items: [['staff.html', 'wrench', 'My Tasks & Directory']] },
+    { label: 'Account', items: [['index.html', 'logout', 'Logout']] }
   ]
 };
 
 // who is logged in on each kind of page (demo data) + where the top-bar search goes
 var USERS = {
-  student:  {name:'Tithi', sub:'Student · Room 214', search:'directory.html', hint:'Search students & staff'},
-  provost:  {name:'Dr. Shamima Nasrin', sub:'Provost', search:'admin-people.html', hint:'Search students & staff'},
-  security: {name:'Md. Jalal Uddin', sub:'Security', search:'security-students.html', hint:'Search students'},
-  staff:    {name:'Abdul Karim', sub:'Staff · Electrician', search:'staff.html', hint:'Search staff'}
+  student: { name: 'Tithi', sub: 'Student · Room 214', search: 'directory.html', hint: 'Search students & staff' },
+  provost: { name: 'Dr. Shamima Nasrin', sub: 'Provost', search: 'admin-people.html', hint: 'Search students & staff' },
+  security: { name: 'Md. Jalal Uddin', sub: 'Security', search: 'security-students.html', hint: 'Search students' },
+  staff: { name: 'Abdul Karim', sub: 'Staff · Electrician', search: 'staff.html', hint: 'Search staff' }
 };
+
+
+// ---------- login session (written by index.html after POST /api/login) ----------
+// Account roles: student | provost | admin_dining | admin_payment | admin_maintenance | staff | security
+// The page layout only knows 4 kinds of pages; every admin account uses the "provost" layout.
+var ADMIN_ROLES = ['provost', 'admin_dining', 'admin_payment', 'admin_maintenance'];
+var HOME_PAGE = {
+  student: 'dashboard.html', provost: 'admin-dashboard.html', admin_dining: 'admin-dashboard.html',
+  admin_payment: 'admin-dashboard.html', admin_maintenance: 'admin-dashboard.html',
+  security: 'security-dashboard.html', staff: 'staff.html'
+};
+var ROLE_LABEL = {
+  provost: 'Provost', admin_dining: 'Admin · Dining', admin_payment: 'Admin · Payments',
+  admin_maintenance: 'Admin · Maintenance', security: 'Security', staff: 'Staff'
+};
+// admin pages -> accounts allowed to open them (provost: everything).
+// Maintenance admin = notices + complaint box, dining admin = dining menu, payment admin = payments.
+var ACCESS = {
+  'admin-dashboard.html':  ADMIN_ROLES,
+  'admin-notices.html':    ['provost', 'admin_maintenance'],
+  'admin-complaints.html': ['provost', 'admin_maintenance'],
+  'admin-dining.html':     ['provost', 'admin_dining'],
+  'admin-payments.html':   ['provost', 'admin_payment'],
+  'admin-late-entry.html': ['provost'],
+  'admin-people.html':     ['provost']
+};
+
+function getSession() {
+  try {
+    var token = sessionStorage.getItem('hallease_token');
+    var user = JSON.parse(sessionStorage.getItem('hallease_user') || 'null');
+    if (!token || !user) return null;
+    var payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (payload.exp && payload.exp * 1000 < Date.now()) return null;     // token expired
+    return user;
+  } catch (e) { return null; }
+}
+
+function logout() {
+  try { sessionStorage.removeItem('hallease_token'); sessionStorage.removeItem('hallease_user'); } catch (e) {}
+}
+
+var API_BASE = 'http://localhost:8080';
+
+// fetch() to the Go API with the login token. A 401 means the session is over (expired token,
+// password changed on another device, deleted account): log out and go to the login page.
+function authFetch(path, options) {
+  options = options || {};
+  options.headers = Object.assign({}, options.headers, { Authorization: 'Bearer ' + (sessionStorage.getItem('hallease_token') || '') });
+  return fetch(API_BASE + path, options).then(function (r) {
+    if (r.status === 401) { logout(); location.replace('index.html'); }
+    return r;
+  });
+}
+
+// ---------- notice board API ----------
+// Calls /api/notices with the login token. Resolves with the parsed JSON body; rejects with an
+// Error whose message is safe to show to the person (server message, or a generic one).
+// 401 is already handled by authFetch (log out + login page).
+function noticeApi(path, options) {
+  options = options || {};
+  if (options.body && typeof options.body !== 'string') {
+    options.body = JSON.stringify(options.body);
+    options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers);
+  }
+  return authFetch('/api/notices' + (path || ''), options).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (data) {
+      if (r.ok) return data;
+      var msg = data && data.error;
+      if (r.status === 401) msg = 'Your session has expired. Please log in again.';
+      else if (r.status === 403) msg = 'You do not have permission to do that.';
+      throw new Error(msg || 'Something went wrong (error ' + r.status + '). Please try again.');
+    });
+  }, function () {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  });
+}
+
+// ---------- complaint box API ----------
+// Same idea as noticeApi, for the complaint endpoints. `path` starts after /api, for example
+//   complaintApi('/complaints/my')                      (student: own complaints)
+//   complaintApi('/complaints', {method:'POST', body:{...}})
+//   complaintApi('/admin/complaints')                   (Provost / Maintenance Admin: all complaints)
+//   complaintApi('/admin/complaints/5', {method:'PUT', body:{status:'Open', response:'...'}})
+// Resolves with the parsed JSON body; rejects with an Error whose message is safe to show.
+function complaintApi(path, options) {
+  options = options || {};
+  if (options.body && typeof options.body !== 'string') {
+    options.body = JSON.stringify(options.body);
+    options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers);
+  }
+  return authFetch('/api' + path, options).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (data) {
+      if (r.ok) return data;
+      var msg = data && data.error;
+      if (r.status === 401) msg = 'Your session has expired. Please log in again.';
+      else if (r.status === 403) msg = 'You do not have permission to do that.';
+      throw new Error(msg || 'Something went wrong (error ' + r.status + '). Please try again.');
+    });
+  }, function () {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  });
+}
+
+// "2026-10-15T08:30:00Z" -> local calendar date as YYYY-MM-DD (for fmtDate)
+function isoDay(ts) {
+  var d = new Date(ts);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function noticeIsNew(ts) { return Date.now() - new Date(ts).getTime() <= 10 * 86400000; }
+
+// the student's profile picture lives in PostgreSQL/uploads: fetch it with the token (an <img>
+// tag cannot send the Authorization header) and hand back a blob URL, or null when there is none.
+function loadStudentPicture() {
+  return authFetch('/api/student/profile/picture')
+    .then(function (r) { return r.ok ? r.blob() : null; })
+    .then(function (b) { return b ? URL.createObjectURL(b) : null; })
+    .catch(function () { return null; });
+}
+
+function setTopbarAvatar(url) {
+  var a = document.querySelector('.topbar .avatar');
+  if (!a) return;
+  a.innerHTML = url ? '<img src="' + url + '" alt="">' : esc(initials(USERS.student.name));
+}
+var ACCOUNT = getSession();
+function canOpen(page) { return !!ACCOUNT && (!ACCESS[page] || ACCESS[page].indexOf(ACCOUNT.role) !== -1); }
+
+// stop people from opening pages that are not theirs (not logged in, wrong role, or an admin area they do not manage)
+var BLOCKED = false;
+(function () {
+  var role = document.body.dataset.role;
+  if (!role) return;
+  var page = document.body.dataset.page || location.pathname.split('/').pop();
+  var dest = null;
+  if (!ACCOUNT) dest = 'index.html';
+  else if ((ADMIN_ROLES.indexOf(ACCOUNT.role) !== -1 ? 'provost' : ACCOUNT.role) !== role) dest = HOME_PAGE[ACCOUNT.role] || 'index.html';
+  else if (!canOpen(page)) dest = HOME_PAGE[ACCOUNT.role];
+  if (dest) {
+    BLOCKED = true;
+    document.documentElement.style.visibility = 'hidden';
+    location.replace(dest);
+  }
+})();
+
+// The role in sessionStorage is only a hint for the page layout; the server decides.
+// Ask GET /api/me who this token really belongs to: an expired/invalid token logs out,
+// a changed role moves the user to the right place. A server that is down is ignored.
+if (ACCOUNT && !BLOCKED && document.body.dataset.role && window.fetch) {
+  fetch(API_BASE + '/api/me', { headers: { Authorization: 'Bearer ' + sessionStorage.getItem('hallease_token') } })
+    .then(function (r) {
+      if (r.status === 401) { logout(); location.replace('index.html'); return null; }
+      return r.ok ? r.json() : null;
+    })
+    .then(function (d) {
+      if (!d || !d.user) return;
+      sessionStorage.setItem('hallease_user', JSON.stringify(d.user));
+      if (d.user.role !== ACCOUNT.role) location.replace(HOME_PAGE[d.user.role] || 'index.html');
+    })
+    .catch(function () {});
+}
+
+// who is logged in: replaces the demo names with the real account
+if (ACCOUNT && !BLOCKED) {
+  if (ACCOUNT.role === 'student') {
+    ME.reg = ACCOUNT.registration_number; ME.name = ACCOUNT.name; ME.room = ACCOUNT.room_number || '';
+    USERS.student.name = ACCOUNT.name;
+    USERS.student.sub = 'Student' + (ME.room ? ' · Room ' + ME.room : '');
+  } else if (ACCOUNT.role === 'staff') {
+    STAFF_ME = ACCOUNT.name;
+    var me = STAFF.filter(function (s) { return s.name === ACCOUNT.name; })[0];
+    USERS.staff.name = ACCOUNT.name;
+    USERS.staff.sub = 'Staff' + (me ? ' · ' + me.role : '');
+  } else if (ACCOUNT.role === 'security') {
+    USERS.security.name = ACCOUNT.name;
+  } else {
+    USERS.provost.name = ACCOUNT.name;
+    USERS.provost.sub = ROLE_LABEL[ACCOUNT.role] || 'Admin';
+    // search box only leads to pages this admin may open
+    if (!canOpen('admin-people.html')) { USERS.provost.search = HOME_PAGE[ACCOUNT.role]; USERS.provost.hint = 'Search'; }
+  }
+}
 
 // ---------- tiny helpers ----------
 function esc(s) {
@@ -126,7 +316,7 @@ function greeting() {
 }
 
 function longDate() {
-  return new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function toast(msg) {
@@ -139,14 +329,21 @@ function toast(msg) {
 }
 
 // category colour used on notices
-var CAT_COLOR = {Payment:'#b8892b', Maintenance:'#5b6b8c', Event:'#2f8f5b', Dining:'#c4572f', General:'#2347c8'};
+var CAT_COLOR = { Payment: '#b8892b', Maintenance: '#5b6b8c', Event: '#2f8f5b', Dining: '#c4572f', General: '#2347c8' };
 function catColor(c) { return CAT_COLOR[c] || CAT_COLOR.General; }
 
 // complaint status: Pending -> Open -> Resolved
 var STATUS_STEPS = ['Pending', 'Open', 'Resolved'];
-function statusClass(s) { return s === 'Resolved' ? 'ok' : s === 'Open' ? 'info' : 'warn'; }
-function statusTag(s) { return '<span class="tag ' + statusClass(s) + '">' + esc(s) + '</span>'; }
+// "pending", " OPEN " and "Open" are the same status: returns the canonical spelling (or the trimmed text if unknown)
+function normStatus(s) {
+  var t = String(s == null ? '' : s).trim(), low = t.toLowerCase();
+  for (var i = 0; i < STATUS_STEPS.length; i++) if (STATUS_STEPS[i].toLowerCase() === low) return STATUS_STEPS[i];
+  return t;
+}
+function statusClass(s) { s = normStatus(s); return s === 'Resolved' ? 'ok' : s === 'Open' ? 'info' : 'warn'; }
+function statusTag(s) { return '<span class="tag ' + statusClass(s) + '">' + esc(normStatus(s)) + '</span>'; }
 function tracker(status) {
+  status = normStatus(status);
   var at = Math.max(0, STATUS_STEPS.indexOf(status));
   return '<ol class="track" aria-label="Status: ' + esc(status) + '">' + STATUS_STEPS.map(function (s, i) {
     return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + s + '</li>';
@@ -182,19 +379,41 @@ function getUnread() {
 }
 function setUnread() { updateBadges(); }   // kept so older code keeps working
 
+// Number of complaints that are still "Pending", for the admin bell. It comes from PostgreSQL
+// (GET /api/admin/complaints). Only admins who may open the complaint page ask for it.
+// Call loadComplaintAlert() again after changing a complaint to refresh the bell.
+var pendingComplaints = 0;
+function loadComplaintAlert() {
+  if (!ACCOUNT || BLOCKED || !canOpen('admin-complaints.html') || document.body.dataset.role !== 'provost') return Promise.resolve();
+  return complaintApi('/admin/complaints').then(function (d) {
+    pendingComplaints = (d.complaints || []).filter(function (c) { return normStatus(c.status) === 'Pending'; }).length;
+    updateBadges();
+  }).catch(function () {});   // the bell simply stays without this alert if the server cannot be reached
+}
+
+// Number of assigned complaints a staff member still has to finish (GET /api/staff/complaints/my).
+var staffOpenTasks = 0;
+function loadStaffTaskAlert() {
+  if (!ACCOUNT || BLOCKED || ACCOUNT.role !== 'staff') return Promise.resolve();
+  return complaintApi('/staff/complaints/my').then(function (d) {
+    staffOpenTasks = (d.complaints || []).filter(function (c) { return normStatus(c.status) !== 'Resolved'; }).length;
+    updateBadges();
+  }).catch(function () {});
+}
+
 // small alert list for the bell of provost / security / staff
 function getAlerts(role) {
   var out = [], t = todayISO();
   var lateToday = load(LATE_KEY, LATE_SEED).filter(function (l) { return l.iso === t; }).length;
   if (role === 'provost') {
-    var un = getComplaints().filter(function (c) { return c.status !== 'Resolved' && !c.assignedTo; }).length;
-    if (un) out.push({n: un, href: 'admin-complaints.html', text: un + ' complaint' + (un > 1 ? 's' : '') + ' waiting to be assigned'});
-    if (lateToday) out.push({n: lateToday, href: 'admin-late-entry.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' today'});
+    var un = pendingComplaints;   // real count from the server (0 until it arrives)
+    if (un && canOpen('admin-complaints.html')) out.push({ n: un, href: 'admin-complaints.html', text: un + ' complaint' + (un > 1 ? 's' : '') + ' pending' });
+    if (lateToday && canOpen('admin-late-entry.html')) out.push({ n: lateToday, href: 'admin-late-entry.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' today' });
   } else if (role === 'security') {
-    if (lateToday) out.push({n: lateToday, href: 'security-log.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' recorded today'});
+    if (lateToday) out.push({ n: lateToday, href: 'security-log.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' recorded today' });
   } else if (role === 'staff') {
-    var open = getComplaints().filter(function (c) { return c.assignedTo === STAFF_ME && c.status !== 'Resolved'; }).length;
-    if (open) out.push({n: open, href: 'staff.html', text: open + ' task' + (open > 1 ? 's' : '') + ' need your attention'});
+    var open = staffOpenTasks;   // real count from the server (0 until it arrives)
+    if (open) out.push({ n: open, href: 'staff.html', text: open + ' task' + (open > 1 ? 's' : '') + ' need your attention' });
   }
   return out;
 }
@@ -233,19 +452,19 @@ function renderLayout() {
 
   var html = '<div class="logo"><span class="mark">H</span><span>HallEase</span></div>';
   NAV[role].forEach(function (g) {
+    // admin accounts only see the pages they manage
+    var items = g.items.filter(function (it) { return !ACCOUNT || canOpen(it[0]); });
+    if (!items.length) return;
     html += '<div class="nav-label">' + esc(g.label) + '</div>';
-    g.items.forEach(function (it) {
+    items.forEach(function (it) {
       html += '<a href="' + it[0] + '"' + (it[0] === page ? ' class="active" aria-current="page"' : '') + '>' +
         icon(it[1], 18) + '<span>' + esc(it[2]) + '</span>' + (it[3] ? '<span class="badge">0</span>' : '') + '</a>';
     });
   });
   side.innerHTML = html;
+  side.querySelectorAll('a[href="index.html"]').forEach(function (a) { a.addEventListener('click', logout); });
 
   var avatar = initials(u.name);
-  if (role === 'student') {
-    var pic = load('hallease_avatar', null);
-    if (pic) avatar = '<img src="' + pic + '" alt="">';
-  }
 
   var bell = role === 'student'
     ? '<a href="notifications.html" class="bell"></a>'
@@ -254,10 +473,10 @@ function renderLayout() {
   top.innerHTML =
     '<div class="top-left"><button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu">' + icon('menu', 20) + '</button><h1>' + esc(title) + '</h1></div>' +
     '<div class="top-right">' +
-      '<label class="top-search">' + icon('search', 16) + '<input type="search" placeholder="' + esc(u.hint) + '" aria-label="Search"></label>' +
-      bell +
-      '<div class="user"><div class="avatar">' + avatar + '</div>' +
-      '<div><b>' + esc(u.name) + '</b><span class="muted">' + esc(u.sub) + '</span></div></div>' +
+    '<label class="top-search">' + icon('search', 16) + '<input type="search" placeholder="' + esc(u.hint) + '" aria-label="Search"></label>' +
+    bell +
+    '<div class="user"><div class="avatar">' + avatar + '</div>' +
+    '<div><b>' + esc(u.name) + '</b><span class="muted">' + esc(u.sub) + '</span></div></div>' +
     '</div>';
 
   // mobile menu
@@ -298,6 +517,19 @@ function renderLayout() {
 }
 
 renderLayout();
+loadComplaintAlert();
+loadStaffTaskAlert();
+if (ACCOUNT && !BLOCKED && ACCOUNT.role === 'student' && document.body.dataset.role === 'student' && document.body.dataset.page !== 'profile.html') {
+  loadStudentPicture().then(function (url) { if (url) setTopbarAvatar(url); });
+}
+
+// anything marked data-access="page.html" is only shown to accounts that may open that page
+document.querySelectorAll('[data-access]').forEach(function (el) {
+  if (!canOpen(el.getAttribute('data-access'))) el.hidden = true;
+});
+document.querySelectorAll('.stat-strip, .grid').forEach(function (box) {
+  if (box.children.length && !box.querySelector(':scope > :not([hidden])')) box.hidden = true;
+});
 paintIcons();
 // pages draw lists with innerHTML after this file runs; paint the icons in whatever they add
-new MutationObserver(function () { paintIcons(); }).observe(document.body, {childList: true, subtree: true});
+new MutationObserver(function () { paintIcons(); }).observe(document.body, { childList: true, subtree: true });

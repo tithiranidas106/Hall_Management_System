@@ -1,0 +1,147 @@
+-- HallEase users table. Safe to run many times; main.go runs it at start-up.
+-- It never deletes rows. Everything below the CREATE TABLE is a migration for databases that
+-- were created earlier (CREATE TABLE IF NOT EXISTS does not change an existing table).
+
+CREATE TABLE IF NOT EXISTS public.users (
+    id                  BIGSERIAL PRIMARY KEY,
+    name                VARCHAR(100) NOT NULL,
+    registration_number VARCHAR(50)  NOT NULL UNIQUE,   -- login ID (students: reg no; staff/admins: e.g. provost01)
+    phone               VARCHAR(20)  NOT NULL,
+    email               VARCHAR(150) NOT NULL UNIQUE,
+    department          VARCHAR(100) NOT NULL DEFAULT '',
+    session             VARCHAR(20)  NOT NULL DEFAULT '',
+    password_hash       TEXT         NOT NULL,
+    role                VARCHAR(20)  NOT NULL DEFAULT 'student',
+    created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    room_number         VARCHAR(20)  NOT NULL DEFAULT ''
+);
+
+-- older databases: room_number did not exist
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS room_number VARCHAR(20) NOT NULL DEFAULT '';
+ALTER TABLE public.users ALTER COLUMN role SET DEFAULT 'student';
+
+-- older databases: make sure registration numbers and e-mails are unique (case-insensitive for e-mail).
+-- If old rows already contain duplicates the index cannot be built; a WARNING is printed and
+-- nothing is deleted. Clean the duplicates by hand, then restart the server.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_index i
+        WHERE i.indrelid = 'public.users'::regclass AND i.indisunique AND i.indnatts = 1
+          AND i.indpred IS NULL AND i.indexprs IS NULL
+          AND (SELECT a.attname FROM pg_attribute a WHERE a.attrelid = i.indrelid AND a.attnum = i.indkey[0]) = 'registration_number'
+    ) THEN
+        CREATE UNIQUE INDEX users_registration_number_uq ON public.users (registration_number);
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'users.registration_number is not unique: %', SQLERRM;
+END $$;
+
+
+-- Personnel account IDs are normalized to lowercase by the API. This additional
+-- case-insensitive index also protects IDs created by other clients. Existing rows
+-- are never deleted; if legacy case-variant duplicates exist, the warning is logged.
+DO $$
+BEGIN
+    CREATE UNIQUE INDEX IF NOT EXISTS users_registration_number_lower_uq
+        ON public.users (lower(registration_number));
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'users.registration_number is not unique case-insensitively: %', SQLERRM;
+END $$;
+
+DO $$
+BEGIN
+    CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_uq ON public.users (lower(email));
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'users.email is not unique (case-insensitive): %', SQLERRM;
+END $$;
+
+-- role must be one of the known roles. NOT VALID = applies to new rows, existing rows are not rewritten.
+DO $$
+BEGIN
+    ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_role_check;
+    ALTER TABLE public.users ADD CONSTRAINT users_role_check
+        CHECK (role IN ('student','provost','admin_dining','admin_payment','admin_maintenance','staff','security')) NOT VALID;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'could not update users_role_check: %', SQLERRM;
+END $$;
+
+-- student profile: picture reference (file name only, the file lives in UPLOAD_DIR) and a counter
+-- that invalidates old login tokens when the password changes.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS profile_picture VARCHAR(64);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+
+-- Notice board. Safe to run many times; never drops or rewrites existing rows.
+-- created_by keeps the real author's id (the name is read from users with a JOIN). If the author's
+-- account is ever deleted the notice stays and created_by becomes NULL.
+CREATE TABLE IF NOT EXISTS public.notices (
+    id          BIGSERIAL PRIMARY KEY,
+    title       VARCHAR(200) NOT NULL,
+    category    VARCHAR(50)  NOT NULL,
+    body        TEXT         NOT NULL,
+    created_by  BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS notices_created_at_idx ON public.notices (created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS notices_category_idx   ON public.notices (category);
+
+-- Complaint box. Safe to run many times; never drops or rewrites existing rows.
+-- student_id = the student who submitted it (always taken from the login token). If that account is
+-- ever deleted the complaint stays and student_id becomes NULL. responded_by = the admin who wrote
+-- the current response. status is one of Pending / Open / Resolved.
+CREATE TABLE IF NOT EXISTS public.complaints (
+    id             BIGSERIAL PRIMARY KEY,
+    student_id     BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    category       VARCHAR(50)  NOT NULL,
+    subject        VARCHAR(80)  NOT NULL,
+    location       VARCHAR(60)  NOT NULL DEFAULT '',
+    description    TEXT         NOT NULL,
+    status         VARCHAR(20)  NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Open', 'Resolved')),
+    admin_response TEXT         NOT NULL DEFAULT '',
+    responded_by   BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    responded_at   TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS complaints_student_idx ON public.complaints (student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS complaints_created_at_idx ON public.complaints (created_at DESC, id DESC);
+
+-- Complaint assignment. assigned_to = the Staff member working on it, assigned_by = the Provost / Maintenance
+-- Admin who made the (re)assignment, assigned_at = when. All NULL while unassigned. Safe to run many times.
+ALTER TABLE public.complaints ADD COLUMN IF NOT EXISTS assigned_to BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.complaints ADD COLUMN IF NOT EXISTS assigned_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.complaints ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS complaints_assigned_idx ON public.complaints (assigned_to, created_at DESC);
+
+-- Complaint status normalisation (safe to run many times, keeps every row). A complaints table created by an
+-- older version of this file can hold other spellings ('pending', 'OPEN', ' Resolved ', 'In Progress'...) and an
+-- old CHECK constraint that rejects 'Open' / 'Resolved' when Staff update a status. CREATE TABLE IF NOT EXISTS
+-- never upgrades such a table, so it is repaired here: drop any CHECK on status, map every stored value onto
+-- Pending / Open / Resolved, then put the one canonical constraint back.
+DO $$
+DECLARE r record;
+BEGIN
+    FOR r IN
+        SELECT con.conname
+        FROM pg_constraint con
+        WHERE con.conrelid = 'public.complaints'::regclass
+          AND con.contype = 'c'
+          AND pg_get_constraintdef(con.oid) ILIKE '%status%'
+    LOOP
+        EXECUTE format('ALTER TABLE public.complaints DROP CONSTRAINT %I', r.conname);
+    END LOOP;
+
+    UPDATE public.complaints
+    SET status = CASE
+            WHEN lower(btrim(status)) IN ('open', 'in progress', 'in_progress', 'inprogress', 'assigned') THEN 'Open'
+            WHEN lower(btrim(status)) IN ('resolved', 'closed', 'done', 'completed') THEN 'Resolved'
+            ELSE 'Pending'
+        END
+    WHERE status NOT IN ('Pending', 'Open', 'Resolved');
+
+    ALTER TABLE public.complaints ALTER COLUMN status SET DEFAULT 'Pending';
+    ALTER TABLE public.complaints ADD CONSTRAINT complaints_status_check CHECK (status IN ('Pending', 'Open', 'Resolved'));
+END $$;

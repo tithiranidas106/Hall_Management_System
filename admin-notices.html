@@ -15,16 +15,17 @@
 
     <main class="content">
       <div class="grid g-main">
-        <div class="card"><h2>Published Notices</h2><div id="list"></div></div>
+        <div class="card"><h2>Published Notices</h2><div class="form-msg err" id="listErr" role="alert" hidden></div><div id="list"><div class="empty">Loading notices...</div></div></div>
 
         <div class="card">
           <h2>Post a Notice</h2>
           <form id="form">
-            <div class="field"><label for="title">Title</label><input id="title" required></div>
+            <div class="field"><label for="title">Title</label><input id="title" maxlength="200" required></div>
             <div class="field"><label for="cat">Category</label>
               <select id="cat"><option>General</option><option>Payment</option><option>Maintenance</option><option>Event</option><option>Dining</option></select></div>
-            <div class="field"><label for="body">Details</label><textarea id="body" required></textarea></div>
-            <button class="btn block" type="submit">Publish</button>
+            <div class="field"><label for="body">Details</label><textarea id="body" maxlength="5000" required></textarea></div>
+            <button class="btn block" type="submit" id="publish">Publish</button>
+            <div class="form-msg" id="formMsg" role="status" hidden></div>
           </form>
         </div>
       </div>
@@ -34,26 +35,27 @@
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    var items = getNotices().sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.id - a.id; });
-    var editingId = null, CATS = ['General', 'Payment', 'Maintenance', 'Event', 'Dining'];
+    // Notices are stored in PostgreSQL and managed through /api/notices (the server only lets the
+    // Provost and Maintenance Admin write). Nothing is kept in localStorage and there is no demo fallback.
+    var items = [], editingId = null, busy = false, CATS = ['General', 'Payment', 'Maintenance', 'Event', 'Dining'];
     var $ = function (id) { return document.getElementById(id); };
 
     function row(n) {
       // edit mode for this notice
       if (n.id === editingId) {
         return '<div class="item-row notice-edit" data-id="' + n.id + '"><div class="grow">' +
-          '<div class="field"><label>Title</label><input data-k="title" value="' + esc(n.title) + '"></div>' +
-          '<div class="field"><label>Category</label><select data-k="cat">' + CATS.map(function (c) {
-            return '<option' + (c === n.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
-          '<div class="field"><label>Details</label><textarea data-k="body" style="min-height:110px">' + esc(n.body) + '</textarea></div>' +
+          '<div class="field"><label>Title</label><input data-k="title" maxlength="200" value="' + esc(n.title) + '"></div>' +
+          '<div class="field"><label>Category</label><select data-k="category">' + CATS.map(function (c) {
+            return '<option' + (c === n.category ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+          '<div class="field"><label>Details</label><textarea data-k="body" maxlength="5000" style="min-height:110px">' + esc(n.body) + '</textarea></div>' +
           '<div class="row"><button class="btn sm" data-act="save">Save</button><button class="btn sm ghost" data-act="cancel">Cancel</button></div>' +
           '</div></div>';
       }
       // normal view: Edit + Delete next to every notice
-      return '<div class="item-row admin-notice" data-id="' + n.id + '" style="--cat:' + catColor(n.cat) + '"><div class="grow">' +
-        '<b>' + esc(n.title) + '</b> <span class="tag cat-tag" style="--cat:' + catColor(n.cat) + '">' + esc(n.cat) + '</span>' +
+      return '<div class="item-row admin-notice" data-id="' + n.id + '" style="--cat:' + catColor(n.category) + '"><div class="grow">' +
+        '<b>' + esc(n.title) + '</b> <span class="tag cat-tag" style="--cat:' + catColor(n.category) + '">' + esc(n.category) + '</span>' +
         (n.edited ? ' <span class="tag gray">Edited</span>' : '') +
-        '<div class="muted">' + fmtDate(n.iso) + '</div>' +
+        '<div class="muted">' + esc(n.created_by_name) + ' · ' + fmtDate(isoDay(n.created_at)) + '</div>' +
         '<div style="margin-top:6px;white-space:pre-line">' + esc(n.body) + '</div></div>' +
         '<div class="item-actions"><button class="link-btn" data-act="edit">Edit</button>' +
         '<button class="link-btn red" data-act="del">Delete</button></div></div>';
@@ -63,48 +65,90 @@
       $('list').innerHTML = items.map(row).join('') || '<div class="empty">No notices.</div>';
     }
 
+    function setListError(msg) { $('listErr').textContent = msg || ''; $('listErr').hidden = !msg; }
+
+    // (re)load the list from the server
+    function refresh() {
+      return noticeApi('').then(function (d) {
+        items = d.notices || [];
+        setListError('');
+        render();
+      }).catch(function (e) {
+        items = [];
+        $('list').innerHTML = '<div class="empty">Notices could not be loaded.</div>';
+        setListError(e.message);
+      });
+    }
+
+    // run one write request at a time; buttons are disabled meanwhile so nothing is sent twice
+    function guarded(buttons, work) {
+      if (busy) return Promise.resolve();
+      busy = true;
+      buttons.forEach(function (b) { b.disabled = true; });
+      return work().then(function () { busy = false; buttons.forEach(function (b) { b.disabled = false; }); },
+        function () { busy = false; buttons.forEach(function (b) { b.disabled = false; }); });
+    }
+
+    function check(title, category, body) {
+      if (!title) return 'Title is required.';
+      if (!body) return 'Details are required.';
+      if (CATS.indexOf(category) === -1) return 'Select a valid category.';
+      if (title.length > 200) return 'Title must be at most 200 characters.';
+      if (body.length > 5000) return 'Details must be at most 5000 characters.';
+      return '';
+    }
+
     $('list').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-act]');
-      if (!btn) return;
+      if (!btn || busy) return;
       var box = btn.closest('[data-id]'), id = parseInt(box.dataset.id, 10), act = btn.dataset.act;
       var n = items.filter(function (x) { return x.id === id; })[0];
+      if (!n) return;
 
-      if (act === 'edit') {
-        editingId = id;
-      } else if (act === 'cancel') {
-        editingId = null;
-      } else if (act === 'save') {
+      if (act === 'edit') { editingId = id; render(); }
+      else if (act === 'cancel') { editingId = null; render(); }
+      else if (act === 'save') {
         var title = box.querySelector('[data-k=title]').value.trim();
-        var cat = box.querySelector('[data-k=cat]').value;
+        var category = box.querySelector('[data-k=category]').value;
         var body = box.querySelector('[data-k=body]').value.trim();
-        if (!title || !body) { toast('Title and details cannot be empty.'); return; }
-        if (title !== n.title || cat !== n.cat || body !== n.body) {
-          n.title = title; n.cat = cat; n.body = body; n.edited = true;
-          saveNotices(items);
-          toast('Notice updated');
-        }
-        editingId = null;
+        var problem = check(title, category, body);
+        if (problem) { toast(problem); return; }
+        if (title === n.title && category === n.category && body === n.body) { editingId = null; render(); return; }
+        guarded(Array.prototype.slice.call(box.querySelectorAll('button')), function () {
+          return noticeApi('/' + id, { method: 'PUT', body: { title: title, category: category, body: body } })
+            .then(function () { editingId = null; toast('Notice updated'); return refresh(); })
+            .catch(function (err) { toast(err.message); throw err; });
+        });
       } else if (act === 'del') {
-        if (!confirm('Delete this notice?')) return;
-        items = items.filter(function (x) { return x.id !== id; });
-        saveNotices(items);
+        if (!confirm('Delete this notice? This cannot be undone.')) return;
+        guarded(Array.prototype.slice.call(document.querySelectorAll('#list button')), function () {
+          return noticeApi('/' + id, { method: 'DELETE' })
+            .then(function () { if (editingId === id) editingId = null; toast('Notice deleted'); return refresh(); })
+            .catch(function (err) {
+              toast(err.message);
+              if (/not found/i.test(err.message)) return refresh();   // already gone: show the current list
+              throw err;
+            });
+        });
       }
-      render();
     });
 
     $('form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var n = {id: Date.now(), title: $('title').value.trim(), cat: $('cat').value, body: $('body').value.trim(),
-               by: 'Provost Office', iso: todayISO(), edited: false};
-      items.unshift(n);
-      saveNotices(items);
-      pushNotif('📢', 'New notice: ' + n.title);   // students get the "new notice" notification
-      this.reset();
-      render();
-      toast('Notice published');
+      var form = this, msg = $('formMsg');
+      var title = $('title').value.trim(), category = $('cat').value, body = $('body').value.trim();
+      function say(text, bad) { msg.textContent = text; msg.className = 'form-msg' + (bad ? ' err' : ''); msg.hidden = !text; }
+      var problem = check(title, category, body);
+      if (problem) { say(problem, true); return; }
+      say('');
+      guarded([$('publish')], function () {
+        return noticeApi('', { method: 'POST', body: { title: title, category: category, body: body } })
+          .then(function () { form.reset(); say(''); toast('Notice published'); return refresh(); })
+          .catch(function (err) { say(err.message, true); throw err; });
+      });
     });
 
-    render();
+    refresh();
   </script>
 </body>
 </html>

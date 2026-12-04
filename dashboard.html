@@ -66,23 +66,33 @@
     var paid = load(FEES_KEY, FEES_SEED)[ME.reg] || 0;
     document.getElementById('sDue').textContent = money(FEE - paid);
     document.getElementById('sPaid').textContent = money(PREV_PAID + paid);
-    document.getElementById('sOpen').textContent = getComplaints().filter(function (c) { return isMine(c) && c.status !== 'Resolved'; }).length;
     var month = todayISO().slice(0, 7);
     document.getElementById('sLate').textContent =
       load(LATE_KEY, LATE_SEED).filter(function (l) { return l.reg === ME.reg && l.iso.slice(0, 7) === month; }).length + ' / 3';
 
-    var due = FEE - paid, mineOpen = getComplaints().filter(function (c) { return isMine(c) && c.status !== 'Resolved'; }).length;
-    document.getElementById('summary').textContent =
-      (due > 0 ? 'Your hall fee has ' + money(due) + ' due by 31 October. ' : 'Your hall fee is fully paid. ') +
-      (mineOpen ? 'You have ' + mineOpen + ' complaint' + (mineOpen > 1 ? 's' : '') + ' in progress.' : 'You have no open complaints.');
+    var due = FEE - paid;
+    var feeText = due > 0 ? 'Your hall fee has ' + money(due) + ' due by 31 October. ' : 'Your hall fee is fully paid. ';
+    document.getElementById('summary').textContent = feeText;
 
-    // latest 3 notices
-    document.getElementById('notices').innerHTML = getNotices()
-      .sort(function (a, b) { return b.iso.localeCompare(a.iso); }).slice(0, 3)
-      .map(function (n) {
+    // open complaints (from PostgreSQL): the stat box and the sentence in the welcome band
+    complaintApi('/complaints/my').then(function (d) {
+      var mineOpen = (d.complaints || []).filter(function (c) { return c.status !== 'Resolved'; }).length;
+      document.getElementById('sOpen').textContent = mineOpen;
+      document.getElementById('summary').textContent = feeText +
+        (mineOpen ? 'You have ' + mineOpen + ' complaint' + (mineOpen > 1 ? 's' : '') + ' in progress.' : 'You have no open complaints.');
+    }).catch(function () {
+      document.getElementById('sOpen').textContent = '–';     // could not load: do not show a made-up number
+    });
+
+    // latest 3 notices (from PostgreSQL)
+    noticeApi('').then(function (d) {
+      document.getElementById('notices').innerHTML = (d.notices || []).slice(0, 3).map(function (n) {
         return '<div class="list-item"><div class="ico">📢</div><div><b>' + esc(n.title) + '</b>' +
-          '<div class="muted">' + esc(n.by) + ' · ' + fmtDate(n.iso) + '</div></div></div>';
+          '<div class="muted">' + esc(n.created_by_name) + ' · ' + fmtDate(isoDay(n.created_at)) + '</div></div></div>';
       }).join('') || '<div class="empty">No notices yet.</div>';
+    }).catch(function (e) {
+      document.getElementById('notices').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    });
 
     // latest 2 posts
     document.getElementById('posts').innerHTML = getPosts().slice(0, 2).map(function (p) {

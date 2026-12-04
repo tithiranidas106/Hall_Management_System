@@ -17,15 +17,16 @@
       <div class="profile-grid">
 
         <div class="card" style="text-align:center">
-          <div class="avatar lg" id="bigAvatar" style="margin:0 auto 14px">T</div>
-          <h2 style="justify-content:center;margin-bottom:4px" id="cardName">Tithi</h2>
-          <p class="muted">Reg: 2023331084</p>
+          <div class="avatar lg" id="bigAvatar" style="margin:0 auto 14px"></div>
+          <h2 style="justify-content:center;margin-bottom:4px" id="cardName"></h2>
+          <p class="muted" id="cardReg"></p>
           <p style="margin:12px 0 16px"><span class="tag info">Student</span> <span class="tag ok">Active</span></p>
           <label class="attach-btn" for="pic" style="justify-content:center;width:100%"><i data-i="camera"></i> Change picture</label>
           <input type="file" id="pic" accept="image/*">
           <button type="button" class="link-btn red" id="removePic" style="margin-top:10px" hidden>Remove picture</button>
         </div>
 
+        <div style="display:grid;gap:22px;min-width:0">
         <div class="card">
           <h2>Personal Information</h2>
           <form id="form">
@@ -34,12 +35,29 @@
               <div class="field"><label for="reg">Registration Number</label><input id="reg" disabled></div>
               <div class="field"><label for="phone">Phone Number</label><input id="phone" type="tel" pattern="[0-9+\- ]{10,16}" title="Enter a valid phone number"></div>
               <div class="field"><label for="email">Email</label><input id="email" type="email"></div>
-              <div class="field"><label for="dept">Department</label><input id="dept"></div>
-              <div class="field"><label for="session">Session</label><input id="session"></div>
-              <div class="field"><label for="room">Room Number</label><input id="room"></div>
+              <div class="field"><label for="dept">Department</label><input id="dept" disabled></div>
+              <div class="field"><label for="session">Session</label><input id="session" disabled></div>
+              <div class="field"><label for="room">Room Number</label><input id="room" disabled></div>
             </div>
-            <button class="btn" type="submit">Save Changes</button>
+            <button class="btn" type="submit" id="saveBtn">Save Changes</button>
           </form>
+          <p class="muted" style="margin-top:12px">Registration number, department, session and room number are managed by the hall office and cannot be changed here.</p>
+          <p class="form-msg" id="msg" hidden></p>
+        </div>
+
+        <div class="card">
+          <h2>Change Password</h2>
+          <form id="pwForm" autocomplete="off">
+            <div class="grid g2">
+              <div class="field" style="grid-column:1/-1"><label for="curPw">Current Password</label><input id="curPw" type="password" autocomplete="current-password" required></div>
+              <div class="field"><label for="newPw">New Password</label><input id="newPw" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div>
+              <div class="field"><label for="newPw2">Confirm New Password</label><input id="newPw2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div>
+            </div>
+            <button class="btn" type="submit" id="pwBtn">Change Password</button>
+          </form>
+          <p class="muted" style="margin-top:12px">At least 8 characters. Changing your password logs you out of your other devices.</p>
+          <p class="form-msg" id="pwMsg" hidden></p>
+        </div>
         </div>
 
       </div>
@@ -50,56 +68,138 @@
   <script src="js/common.js"></script>
   <script>
     var $ = function (id) { return document.getElementById(id); };
-    var PROFILE_KEY = 'hallease_profile';
-    var profile = load(PROFILE_KEY, {
-      name: 'Tithi', reg: '2023331084', phone: '01712-345678', email: 'tithi@example.com',
-      dept: 'Computer Science & Engineering', session: '2020-21', room: '214 (East Wing)'
-    });
+    var profile = null;
+    var picUrl = null;
+
+    function say(el, text, bad) {
+      el.hidden = false;
+      el.className = 'form-msg' + (bad ? ' err' : '');
+      el.textContent = text;
+    }
+
+    // the answer of the server as {ok, data}; a non-JSON reply or a lost connection never crashes the page
+    function send(path, options) {
+      return authFetch(path, options).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
+      }).catch(function () {
+        return { ok: false, status: 0, data: { error: 'Cannot connect to the server. Please try again.' } };
+      });
+    }
 
     function fill() {
-      Object.keys(profile).forEach(function (k) { if ($(k)) $(k).value = profile[k]; });
+      $('name').value = profile.name;
+      $('reg').value = profile.registration_number;
+      $('phone').value = profile.phone;
+      $('email').value = profile.email;
+      $('dept').value = profile.department;
+      $('session').value = profile.session;
+      $('room').value = profile.room_number;
       $('cardName').textContent = profile.name;
+      $('cardReg').textContent = 'Reg: ' + profile.registration_number;
     }
 
     // profile picture (also shown in the top bar)
     function showPic() {
-      var pic = load('hallease_avatar', null);
-      var content = pic ? '<img src="' + pic + '" alt="Profile picture">' : esc(initials(profile.name));
+      var content = picUrl ? '<img src="' + picUrl + '" alt="Profile picture">' : esc(initials(profile ? profile.name : USERS.student.name));
       $('bigAvatar').innerHTML = content;
-      var small = document.querySelector('.topbar .avatar');
-      if (small) small.innerHTML = pic ? content : esc(initials(USERS.student.name));
-      $('removePic').hidden = !pic;
+      setTopbarAvatar(picUrl);
+      $('removePic').hidden = !picUrl;
+    }
+
+    function refreshPic() {
+      return loadStudentPicture().then(function (url) {
+        if (picUrl) URL.revokeObjectURL(picUrl);
+        picUrl = url;
+        showPic();
+      });
     }
 
     $('pic').addEventListener('change', function () {
       var file = this.files[0];
       this.value = '';
       if (!file) return;
-      readImage(file, 400, function (url, problem) {
+      // shrink big camera photos in the browser first; the server checks the file again
+      readImage(file, 600, function (url, problem) {
         if (!url) { toast(problem); return; }
-        if (!save('hallease_avatar', url)) { toast('Could not save this picture.'); return; }
-        showPic();
-        toast('Profile picture updated');
+        fetch(url).then(function (r) { return r.blob(); }).then(function (blob) {
+          var form = new FormData();
+          form.append('picture', blob, 'profile.jpg');
+          return send('/api/student/profile/picture', { method: 'POST', body: form });
+        }).then(function (res) {
+          if (!res.ok) { toast(res.data.error || 'Could not save this picture.'); return; }
+          return refreshPic().then(function () { toast('Profile picture updated'); });
+        });
       });
     });
 
     $('removePic').addEventListener('click', function () {
-      try { localStorage.removeItem('hallease_avatar'); } catch (e) {}
-      showPic();
-      toast('Picture removed');
+      send('/api/student/profile/picture', { method: 'DELETE' }).then(function (res) {
+        if (!res.ok) { toast(res.data.error || 'Could not remove the picture.'); return; }
+        return refreshPic().then(function () { toast('Picture removed'); });
+      });
     });
 
     $('form').addEventListener('submit', function (e) {
       e.preventDefault();
-      ['name', 'phone', 'email', 'dept', 'session', 'room'].forEach(function (k) { profile[k] = $(k).value.trim(); });
-      save(PROFILE_KEY, profile);
-      $('cardName').textContent = profile.name;
-      showPic();
-      toast('Profile saved');
+      var btn = $('saveBtn');
+      btn.disabled = true;
+      send('/api/student/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: $('name').value, phone: $('phone').value, email: $('email').value })
+      }).then(function (res) {
+        btn.disabled = false;
+        if (!res.ok) { say($('msg'), res.data.error || 'Could not save your profile.', true); return; }
+        profile = res.data.profile;
+        fill();
+        // keep the login session and the top bar in step with the saved data
+        var u = ACCOUNT || {};
+        u.name = profile.name; u.email = profile.email; u.phone = profile.phone;
+        try { sessionStorage.setItem('hallease_user', JSON.stringify(u)); } catch (err) {}
+        USERS.student.name = profile.name;
+        var nameEl = document.querySelector('.topbar .user b');
+        if (nameEl) nameEl.textContent = profile.name;
+        showPic();
+        $('msg').hidden = true;
+        toast('Profile saved');
+      });
     });
 
-    fill();
-    showPic();
+    $('pwForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = $('pwBtn');
+      var cur = $('curPw').value, n1 = $('newPw').value, n2 = $('newPw2').value;
+      if (n1.length < 8) { say($('pwMsg'), 'New password must be at least 8 characters.', true); return; }
+      if (n1 !== n2) { say($('pwMsg'), 'New password and confirmation do not match.', true); return; }
+      btn.disabled = true;
+      send('/api/student/change-password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password: cur, new_password: n1, confirm_password: n2 })
+      }).then(function (res) {
+        btn.disabled = false;
+        if (!res.ok) { say($('pwMsg'), res.data.error || 'Could not change the password.', true); return; }
+        $('pwForm').reset();
+        if (res.data.token) {
+          // this device stays logged in with the new token; the old one no longer works
+          try { sessionStorage.setItem('hallease_token', res.data.token); } catch (err) {}
+          say($('pwMsg'), 'Password changed. Your other devices were logged out.', false);
+          toast('Password changed');
+        } else {
+          logout();
+          location.replace('index.html');
+        }
+      });
+    });
+
+    // load everything from the server (PostgreSQL is the source of truth)
+    send('/api/student/profile').then(function (res) {
+      if (!res.ok) { toast(res.data.error || 'Could not load your profile.'); profile = { name: USERS.student.name, registration_number: '', phone: '', email: '', department: '', session: '', room_number: '' }; fill(); showPic(); return; }
+      profile = res.data.profile;
+      fill();
+      showPic();
+      if (profile.has_picture) refreshPic();
+    });
   </script>
 </body>
 </html>
