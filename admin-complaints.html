@@ -24,48 +24,67 @@
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    var items = getComplaints().sort(function (a, b) { return b.id - a.id; });
-    // staff who can take a complaint (security guards are not maintenance staff)
-    var people = STAFF.filter(function (s) { return s.role.indexOf('Security') !== 0; });
-
+    // Complaints are stored in PostgreSQL. The Provost and Maintenance Admin see every complaint here
+    // (GET /api/admin/complaints), follow its status, and assign or reassign it to a Staff member
+    // (GET /api/admin/complaint-assignees, PUT /api/admin/complaints/:id/assign). Only Staff change a status.
+    var items = [], staff = [], busy = false;
+    var $ = function (id) { return document.getElementById(id); };
 
     function render() {
-      document.getElementById('list').innerHTML = items.map(function (c) {
-        // the one and only action: Assign to Someone
-        var select = '<select class="assign-select" data-id="' + c.id + '" aria-label="Assign to someone">' +
-          '<option value=""' + (c.assignedTo ? ' hidden' : ' selected') + ' disabled>Assign to Someone</option>' +
-          people.map(function (p) {
-            return '<option value="' + esc(p.name) + '"' + (p.name === c.assignedTo ? ' selected' : '') + '>' + esc(p.name) + ' (' + esc(p.role) + ')</option>';
-          }).join('') + '</select>';
+      $('list').innerHTML = items.map(function (c) {
+        // Assign To: Staff dropdown + Assign / Reassign button (Reassign once a staff member is set)
+        var assign = '<select class="assign-select" data-k="staff" aria-label="Assign to" style="max-width:100%">' +
+          '<option value="">Assign to...</option>' +
+          staff.map(function (m) { return '<option value="' + m.id + '"' + (m.id === c.assigned_to ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>' +
+          '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="assign">' + (c.assigned_to ? 'Reassign' : 'Assign') + '</button></div>';
 
-        return '<div class="item-row"><div class="grow"><b>#' + c.id + ' ' + esc(c.subject) + '</b> ' +
-          (c.assignedTo ? statusTag(c.status) : '<span class="tag gray">Not assigned</span>') +
-          '<div class="muted">' + esc(c.cat) + ' · ' + esc(c.date) + ' · by ' + esc(c.student || 'Tithi (Room 214)') +
-          (c.place ? ' · ' + esc(c.place) : '') + '</div>' +
-          '<div style="margin-top:6px">' + esc(c.details || '') + '</div>' +
-          (c.img ? '<img class="complaint-img" src="' + c.img + '" alt="Complaint photo">' : '') +
-          (c.assignedTo ? '<div class="assigned-line"><i data-i="wrench" data-s="15"></i> Assigned to ' + esc(c.assignedTo) + '</div>' + tracker(c.status) : '') + '</div>' +
-          '<div>' + select + '</div></div>';
+        return '<div class="item-row" data-id="' + c.id + '" style="flex-wrap:wrap"><div class="grow">' +
+          '<b>#' + c.id + ' ' + esc(c.subject) + '</b> ' + statusTag(c.status) +
+          '<div class="muted">' + esc(c.category) + ' · ' + fmtDate(isoDay(c.created_at)) + ' · by ' + esc(c.student_name) +
+          (c.student_room ? ' (Room ' + esc(c.student_room) + ')' : '') + (c.location ? ' · ' + esc(c.location) : '') + '</div>' +
+          '<div style="margin-top:6px;white-space:pre-line">' + esc(c.description) + '</div>' +
+          '<div class="assigned-line"><i data-i="wrench" data-s="15"></i><span>' +
+            (c.assigned_to_name ? 'Assigned to <b>' + esc(c.assigned_to_name) + '</b>' : 'Not assigned yet') + '</span></div>' +
+          tracker(c.status) + '</div>' +
+          '<div style="flex:0 0 260px;max-width:100%">' + assign + '</div></div>';
       }).join('') || '<div class="empty">No complaints.</div>';
     }
 
-    document.getElementById('list').addEventListener('change', function (e) {
-      if (!e.target.classList.contains('assign-select')) return;
-      var id = parseInt(e.target.dataset.id, 10), who = e.target.value;
-      items.forEach(function (c) { if (c.id === id) c.assignedTo = who; });
-      saveComplaints(items);
-      render();
-      toast('Complaint #' + id + ' assigned to ' + who);
+    // (re)load every complaint from the server
+    function refresh() {
+      return Promise.all([
+        complaintApi('/admin/complaints'),
+        complaintApi('/admin/complaint-assignees').catch(function () { return { staff: staff }; })   // keep the last list if it fails
+      ]).then(function (res) {
+        items = res[0].complaints || [];
+        staff = res[1].staff || [];
+        render();
+        loadComplaintAlert();            // keep the bell count in step
+      }).catch(function (e) {
+        items = [];
+        $('list').innerHTML = '<div class="empty">' + esc(e.message) + ' <button type="button" class="link-btn" id="retry">Try again</button></div>';
+      });
+    }
+
+    $('list').addEventListener('click', function (e) {
+      if (e.target.id === 'retry') { $('list').innerHTML = '<div class="empty">Loading complaints...</div>'; refresh(); return; }
+      var assignBtn = e.target.closest('[data-act=assign]');
+      if (assignBtn && !busy) {
+        var abox = assignBtn.closest('[data-id]'), aid = parseInt(abox.dataset.id, 10);
+        var staffId = parseInt(abox.querySelector('[data-k=staff]').value, 10);
+        if (!staffId) { toast('Select a staff member first'); return; }
+        busy = true;
+        assignBtn.disabled = true;
+        complaintApi('/admin/complaints/' + aid + '/assign', { method: 'PUT', body: { staff_id: staffId } })
+          .then(function () { toast('Complaint #' + aid + ' assigned'); return refresh(); })
+          .catch(function (err) { toast(err.message); })
+          .then(function () { busy = false; assignBtn.disabled = false; });
+        return;
+      }
     });
 
-    // staff change the status on their own page: pick it up live if both pages are open
-    window.addEventListener('storage', function (e) {
-      if (e.key !== COMPLAINTS_KEY) return;
-      items = getComplaints().sort(function (a, b) { return b.id - a.id; });
-      render();
-    });
-
-    render();
+    $('list').innerHTML = '<div class="empty">Loading complaints...</div>';
+    refresh();
   </script>
 </body>
 </html>

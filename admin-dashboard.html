@@ -56,37 +56,52 @@
     var $ = function (id) { return document.getElementById(id); };
     document.getElementById('hello').textContent = greeting() + ', ' + (ACCOUNT ? ACCOUNT.name : 'Provost');
     document.getElementById('today').textContent = longDate();
-    var comp = getComplaints(), fees = load(FEES_KEY, FEES_SEED), late = load(LATE_KEY, LATE_SEED);
+    var fees = load(FEES_KEY, FEES_SEED), late = load(LATE_KEY, LATE_SEED);
 
     var collected = STUDENTS.reduce(function (s, x) { return s + (fees[x.reg] || 0); }, 0);
     var due = STUDENTS.reduce(function (s, x) { return s + FEE - (fees[x.reg] || 0); }, 0);
 
     $('sStudents').textContent = STUDENTS.length;
     $('sPosts').textContent = getPosts().length;
-    $('sComplaints').textContent = comp.filter(function (c) { return c.status !== 'Resolved'; }).length + ' / ' + comp.length;
     $('sPaid').textContent = money(collected);
     $('sDue').textContent = money(due);
     $('sLate').textContent = late.filter(function (l) { return l.iso === todayISO(); }).length;
 
-    var waiting = comp.filter(function (c) { return !c.assignedTo && c.status !== 'Resolved'; }).length;
-    $('summary').textContent = waiting
-      ? waiting + ' complaint' + (waiting > 1 ? 's are' : ' is') + ' waiting to be assigned. ' + money(due) + ' in hall fees is still due.'
-      : 'Every complaint has been assigned. ' + money(due) + ' in hall fees is still due.';
+    var feeText = money(due) + ' in hall fees is still due.';
+    $('summary').textContent = feeText;
+    $('sComplaints').textContent = '–';
 
-    $('rc').innerHTML = comp.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 4).map(function (c) {
-      return '<div class="list-item"><div class="ico">📝</div><div><b>#' + c.id + ' ' + esc(c.subject) + '</b>' +
-        '<div class="muted">' + esc(c.cat) + ' · ' + (c.assignedTo ? esc(c.assignedTo) : 'Not assigned') + '</div></div>' + '<span class="spacer"></span>' + statusTag(c.status) + '</div>';
-    }).join('') || '<div class="empty">None</div>';
+    // complaints (from PostgreSQL) - only for admins who may open the complaint page
+    if (canOpen('admin-complaints.html')) {
+      complaintApi('/admin/complaints').then(function (d) {
+        var comp = d.complaints || [];        // newest first
+        var waiting = comp.filter(function (c) { return c.status === 'Pending'; }).length;
+        $('sComplaints').textContent = comp.filter(function (c) { return c.status !== 'Resolved'; }).length + ' / ' + comp.length;
+        $('summary').textContent = (waiting
+          ? waiting + ' complaint' + (waiting > 1 ? 's are' : ' is') + ' pending. '
+          : 'No complaints are pending. ') + feeText;
+        $('rc').innerHTML = comp.slice(0, 4).map(function (c) {
+          return '<div class="list-item"><div class="ico">📝</div><div><b>#' + c.id + ' ' + esc(c.subject) + '</b>' +
+            '<div class="muted">' + esc(c.category) + ' · ' + esc(c.student_name) + '</div></div>' + '<span class="spacer"></span>' + statusTag(c.status) + '</div>';
+        }).join('') || '<div class="empty">None</div>';
+      }).catch(function (e) {
+        $('rc').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+      });
+    }
 
     $('rl').innerHTML = late.slice().sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.time.localeCompare(a.time); }).slice(0, 4).map(function (l) {
       return '<div class="list-item"><div class="ico">🌙</div><div><b>' + esc(l.name) + '</b> · Room ' + esc(l.room) +
         '<div class="muted">' + fmtDate(l.iso) + ', ' + fmtTime(l.time) + '</div></div></div>';
     }).join('') || '<div class="empty">None</div>';
 
-    $('rn').innerHTML = getNotices().sort(function (a, b) { return b.iso.localeCompare(a.iso); }).slice(0, 3).map(function (n) {
-      return '<div class="list-item"><div class="ico">📢</div><div><b>' + esc(n.title) + '</b>' +
-        (n.edited ? ' <span class="tag gray">Edited</span>' : '') + '<div class="muted">' + esc(n.cat) + ' · ' + fmtDate(n.iso) + '</div></div></div>';
-    }).join('') || '<div class="empty">None</div>';
+    noticeApi('').then(function (d) {
+      $('rn').innerHTML = (d.notices || []).slice(0, 3).map(function (n) {
+        return '<div class="list-item"><div class="ico">📢</div><div><b>' + esc(n.title) + '</b>' +
+          (n.edited ? ' <span class="tag gray">Edited</span>' : '') + '<div class="muted">' + esc(n.category) + ' · ' + fmtDate(isoDay(n.created_at)) + '</div></div></div>';
+      }).join('') || '<div class="empty">None</div>';
+    }).catch(function (e) {
+      $('rn').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    });
   </script>
 </body>
 </html>

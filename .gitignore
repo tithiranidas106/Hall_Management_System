@@ -1,8 +1,12 @@
 
-# Environment secrets
+# Environment secrets (real values live only in these files; .env.example holds placeholders and stays tracked)
 backend/.env
+.env
+.env.*
+!.env.example
 
 # Go build files
+backend/uploads/
 backend/*.exe
 backend/*.test
 backend/*.out

@@ -8,7 +8,7 @@ import (
 func validReq() RegisterRequest {
 	return RegisterRequest{
 		Name: "Rina Akter", RegistrationNumber: "2023999001", RoomNumber: "101", Phone: "01712-345678",
-		Email: "Rina@Example.com", Department: "CSE", Session: "2022-23",
+		Email: "Rina@Example.com", Department: "Computer Science & Engineering", Session: "2022-23",
 		Password: "secret123", ConfirmPassword: "secret123",
 	}
 }

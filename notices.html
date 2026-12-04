@@ -22,9 +22,25 @@
         <span class="notice-count" id="count"></span>
       </div>
 
-      <div class="search-box">
-        <i data-i="search" data-s="18"></i>
-        <input type="search" id="q" placeholder="Search notices by title or details..." aria-label="Search notices">
+      <div class="row" style="max-width:860px;gap:12px;flex-wrap:wrap;align-items:stretch">
+        <div class="search-box" style="flex:1 1 280px">
+          <i data-i="search" data-s="18"></i>
+          <input type="search" id="q" placeholder="Search notices by title or details..." aria-label="Search notices">
+        </div>
+        <select id="cat" aria-label="Filter by category" style="flex:0 0 170px;margin-bottom:22px">
+          <option value="">All categories</option><option>General</option><option>Payment</option>
+          <option>Maintenance</option><option>Event</option><option>Dining</option>
+        </select>
+      </div>
+
+      <div class="empty-state" id="loading" role="status">
+        <h3>Loading notices...</h3>
+      </div>
+
+      <div class="empty-state" id="error" role="alert" hidden>
+        <h3>Could not load notices</h3>
+        <p id="errorMsg"></p>
+        <button type="button" class="btn sm" id="retry">Try again</button>
       </div>
 
       <div class="notice-list" id="list"></div>
@@ -32,7 +48,7 @@
       <div class="empty-state" id="emptyState" hidden>
         <div style="color:var(--muted)"><i data-i="search" data-s="32"></i></div>
         <h3>No notices found</h3>
-        <p>Try searching with a different keyword.</p>
+        <p id="emptyMsg">No notices have been published yet.</p>
       </div>
 
       <p class="footer-note">All notices are published by the Hall Authority.</p>
@@ -42,29 +58,55 @@
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    // notices come from the same list the provost edits on the admin page
-    var notices = getNotices().sort(function (a, b) { return b.iso.localeCompare(a.iso); });
+    // Notices are read from PostgreSQL through GET /api/notices (newest first). Search and the
+    // category filter are applied by the server. If the request fails an error is shown - the page
+    // never falls back to demo data.
+    var $ = function (id) { return document.getElementById(id); };
+    var reqNo = 0, timer = null;
 
-    function render() {
-      var q = document.getElementById('q').value.toLowerCase().trim();
-      var shown = notices.filter(function (n) {
-        return (n.title + ' ' + n.body + ' ' + n.cat + ' ' + n.by).toLowerCase().indexOf(q) !== -1;
-      });
-      document.getElementById('count').textContent = notices.length + (notices.length === 1 ? ' Notice' : ' Notices');
-      document.getElementById('list').innerHTML = shown.map(function (n) {
-        return '<article class="card notice-card" style="--cat:' + catColor(n.cat) + '">' +
-          '<div class="notice-top"><span class="tag cat-tag">' + esc(n.cat) + '</span>' +
-          '<span class="notice-tags">' + (n.edited ? '<span class="tag gray">Edited</span>' : '') +
-          (daysAgo(n.iso) <= 10 ? '<span class="tag brass">New</span>' : '') + '</span></div>' +
-          '<h3>' + esc(n.title) + '</h3>' +
-          '<p class="notice-meta">' + esc(n.by) + '<span>·</span>' + fmtDate(n.iso) + '</p>' +
-          '<p class="notice-body">' + esc(n.body) + '</p></article>';
-      }).join('');
-      document.getElementById('emptyState').hidden = shown.length !== 0;
+    function show(state) {   // state: loading | error | list
+      $('loading').hidden = state !== 'loading';
+      $('error').hidden = state !== 'error';
+      if (state !== 'list') { $('list').innerHTML = ''; $('emptyState').hidden = true; }
     }
 
-    document.getElementById('q').addEventListener('input', render);
-    render();
+    function card(n) {
+      return '<article class="card notice-card" style="--cat:' + catColor(n.category) + '">' +
+        '<div class="notice-top"><span class="tag cat-tag">' + esc(n.category) + '</span>' +
+        '<span class="notice-tags">' + (n.edited ? '<span class="tag gray">Edited</span>' : '') +
+        (noticeIsNew(n.created_at) ? '<span class="tag brass">New</span>' : '') + '</span></div>' +
+        '<h3>' + esc(n.title) + '</h3>' +
+        '<p class="notice-meta">' + esc(n.created_by_name) + '<span>·</span>' + fmtDate(isoDay(n.created_at)) + '</p>' +
+        '<p class="notice-body">' + esc(n.body) + '</p></article>';
+    }
+
+    function load() {
+      var q = $('q').value.trim(), cat = $('cat').value, mine = ++reqNo;
+      var params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (cat) params.set('category', cat);
+      var qs = params.toString();
+      show('loading');
+      noticeApi(qs ? '?' + qs : '').then(function (d) {
+        if (mine !== reqNo) return;                       // a newer search is already running
+        var list = d.notices || [];
+        show('list');
+        $('count').textContent = list.length + (list.length === 1 ? ' Notice' : ' Notices');
+        $('list').innerHTML = list.map(card).join('');
+        $('emptyMsg').textContent = (q || cat) ? 'Try a different keyword or category.' : 'No notices have been published yet.';
+        $('emptyState').hidden = list.length !== 0;
+      }).catch(function (e) {
+        if (mine !== reqNo) return;
+        $('count').textContent = '';
+        $('errorMsg').textContent = e.message;
+        show('error');
+      });
+    }
+
+    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
+    $('cat').addEventListener('change', load);
+    $('retry').addEventListener('click', load);
+    load();
   </script>
 </body>
 </html>

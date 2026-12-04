@@ -97,19 +97,7 @@ var LATE_SEED = [
 ];
 
 // ---------- notices ----------
-var NOTICES_KEY = 'hallease_notices_v2';
-var NOTICES_SEED = [
-  {id:1, title:'Hall Fee Deadline Extended', cat:'Payment', by:'Provost Office', iso:'2026-10-15', edited:false,
-   body:'The last date for paying the hall fee for the Fall semester has been extended to 31 October 2026. Students are requested to clear their dues at the accounts office.'},
-  {id:2, title:'Water Tank Cleaning on Sunday', cat:'Maintenance', by:'Hall Authority', iso:'2026-10-13', edited:false,
-   body:'Water supply will remain off from 9 AM to 2 PM this Sunday for tank cleaning. Please store enough water in advance.'},
-  {id:3, title:'Hall Cultural Night Registration', cat:'Event', by:'Provost Office', iso:'2026-10-10', edited:false,
-   body:'Interested students can register their names for the Hall Cultural Night with the Cultural Secretary by 25 October.'},
-  {id:4, title:'Dining Rules Updated', cat:'Dining', by:'Hall Authority', iso:'2026-10-02', edited:false,
-   body:'Meal tokens must be collected before 8 PM for dinner. Guests need prior permission from the dining manager.'}
-];
-function getNotices() { return load(NOTICES_KEY, NOTICES_SEED); }
-function saveNotices(v) { save(NOTICES_KEY, v); }
+// Notices live in PostgreSQL (GET/POST/PUT/DELETE /api/notices); see noticeApi() in js/common.js.
 
 // ---------- dining ----------
 var MENU_KEY = 'hallease_menu_v2';
@@ -148,19 +136,14 @@ function saveMenu(menu) {
 }
 
 // ---------- complaints ----------
-// status: Pending -> Open -> Resolved. Only staff move it forward (Open / Mark Done). assignedTo is set by the provost.
+// Complaints now live in PostgreSQL and are used through complaintApi() in js/common.js
+// (complaints.html, admin-complaints.html, both dashboards and the admin bell).
+// The old demo complaints were removed so they can never be shown as real data. getComplaints()
+// stays only because staff.html (complaint assignment, not built yet) still calls it: it returns an
+// empty list, and saveComplaints() does nothing.
 var COMPLAINTS_KEY = 'hallease_complaints_v2';
-var COMPLAINTS_SEED = [
-  {id:110, cat:'Electricity', subject:'Fan not working in room 214', details:'The ceiling fan stopped working two days ago.', place:'Room 214', date:'12 Oct 2026', status:'Pending', student:'Tithi (Room 214)', assignedTo:'Abdul Karim'},
-  {id:111, cat:'Water', subject:'Low water pressure on 2nd floor', details:'Water pressure is very low in the morning.', place:'2nd floor', date:'14 Oct 2026', status:'Open', student:'Tithi (Room 214)', assignedTo:'Jamal Mia'},
-  {id:112, cat:'Cleanliness', subject:'Corridor not cleaned', details:'East wing corridor was not cleaned for 3 days.', place:'East wing corridor', date:'8 Oct 2026', status:'Resolved', student:'Tithi (Room 214)', assignedTo:'Salma Khatun'},
-  {id:113, cat:'Electricity', subject:'Tube light flickering', details:'The tube light in the corridor keeps flickering at night.', place:'Corridor, 2nd floor', date:'15 Oct 2026', status:'Open', student:'Nusrat Jahan (Room 215)', assignedTo:'Abdul Karim'},
-  {id:114, cat:'Electricity', subject:'Socket repair', details:'The wall socket near the study table is loose.', place:'Room 120', date:'19 Oct 2026', status:'Pending', student:'Sadia Islam (Room 120)', assignedTo:'Abdul Karim'},
-  {id:115, cat:'Security', subject:'Main gate light not working', details:'The light at the main gate has been off since yesterday.', place:'Main gate', date:'20 Oct 2026', status:'Pending', student:'Anika Tabassum (Room 210)'},
-  {id:116, cat:'Dining', subject:'Broken table in dining hall', details:'Two tables near the window are broken.', place:'Dining hall', date:'21 Oct 2026', status:'Pending', student:'Meghla Akter (Room 216)'}
-];
-function getComplaints() { return load(COMPLAINTS_KEY, COMPLAINTS_SEED); }
-function saveComplaints(v) { save(COMPLAINTS_KEY, v); }
+function getComplaints() { return []; }
+function saveComplaints() {}
 function isMine(c) { return !c.student || c.student.indexOf(ME.name) === 0; }
 
 // ---------- notifications (student) ----------

@@ -158,9 +158,90 @@ function logout() {
 }
 
 var API_BASE = 'http://localhost:8080';
+
+// fetch() to the Go API with the login token. A 401 means the session is over (expired token,
+// password changed on another device, deleted account): log out and go to the login page.
+function authFetch(path, options) {
+  options = options || {};
+  options.headers = Object.assign({}, options.headers, { Authorization: 'Bearer ' + (sessionStorage.getItem('hallease_token') || '') });
+  return fetch(API_BASE + path, options).then(function (r) {
+    if (r.status === 401) { logout(); location.replace('index.html'); }
+    return r;
+  });
+}
+
+// ---------- notice board API ----------
+// Calls /api/notices with the login token. Resolves with the parsed JSON body; rejects with an
+// Error whose message is safe to show to the person (server message, or a generic one).
+// 401 is already handled by authFetch (log out + login page).
+function noticeApi(path, options) {
+  options = options || {};
+  if (options.body && typeof options.body !== 'string') {
+    options.body = JSON.stringify(options.body);
+    options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers);
+  }
+  return authFetch('/api/notices' + (path || ''), options).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (data) {
+      if (r.ok) return data;
+      var msg = data && data.error;
+      if (r.status === 401) msg = 'Your session has expired. Please log in again.';
+      else if (r.status === 403) msg = 'You do not have permission to do that.';
+      throw new Error(msg || 'Something went wrong (error ' + r.status + '). Please try again.');
+    });
+  }, function () {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  });
+}
+
+// ---------- complaint box API ----------
+// Same idea as noticeApi, for the complaint endpoints. `path` starts after /api, for example
+//   complaintApi('/complaints/my')                      (student: own complaints)
+//   complaintApi('/complaints', {method:'POST', body:{...}})
+//   complaintApi('/admin/complaints')                   (Provost / Maintenance Admin: all complaints)
+//   complaintApi('/admin/complaints/5', {method:'PUT', body:{status:'Open', response:'...'}})
+// Resolves with the parsed JSON body; rejects with an Error whose message is safe to show.
+function complaintApi(path, options) {
+  options = options || {};
+  if (options.body && typeof options.body !== 'string') {
+    options.body = JSON.stringify(options.body);
+    options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers);
+  }
+  return authFetch('/api' + path, options).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (data) {
+      if (r.ok) return data;
+      var msg = data && data.error;
+      if (r.status === 401) msg = 'Your session has expired. Please log in again.';
+      else if (r.status === 403) msg = 'You do not have permission to do that.';
+      throw new Error(msg || 'Something went wrong (error ' + r.status + '). Please try again.');
+    });
+  }, function () {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  });
+}
+
+// "2026-10-15T08:30:00Z" -> local calendar date as YYYY-MM-DD (for fmtDate)
+function isoDay(ts) {
+  var d = new Date(ts);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function noticeIsNew(ts) { return Date.now() - new Date(ts).getTime() <= 10 * 86400000; }
+
+// the student's profile picture lives in PostgreSQL/uploads: fetch it with the token (an <img>
+// tag cannot send the Authorization header) and hand back a blob URL, or null when there is none.
+function loadStudentPicture() {
+  return authFetch('/api/student/profile/picture')
+    .then(function (r) { return r.ok ? r.blob() : null; })
+    .then(function (b) { return b ? URL.createObjectURL(b) : null; })
+    .catch(function () { return null; });
+}
+
+function setTopbarAvatar(url) {
+  var a = document.querySelector('.topbar .avatar');
+  if (!a) return;
+  a.innerHTML = url ? '<img src="' + url + '" alt="">' : esc(initials(USERS.student.name));
+}
 var ACCOUNT = getSession();
 function canOpen(page) { return !!ACCOUNT && (!ACCESS[page] || ACCESS[page].indexOf(ACCOUNT.role) !== -1); }
-var AVATAR_KEY = 'hallease_avatar' + (ACCOUNT && ACCOUNT.registration_number ? '_' + ACCOUNT.registration_number : '');
 
 // stop people from opening pages that are not theirs (not logged in, wrong role, or an admin area they do not manage)
 var BLOCKED = false;
@@ -253,9 +334,16 @@ function catColor(c) { return CAT_COLOR[c] || CAT_COLOR.General; }
 
 // complaint status: Pending -> Open -> Resolved
 var STATUS_STEPS = ['Pending', 'Open', 'Resolved'];
-function statusClass(s) { return s === 'Resolved' ? 'ok' : s === 'Open' ? 'info' : 'warn'; }
-function statusTag(s) { return '<span class="tag ' + statusClass(s) + '">' + esc(s) + '</span>'; }
+// "pending", " OPEN " and "Open" are the same status: returns the canonical spelling (or the trimmed text if unknown)
+function normStatus(s) {
+  var t = String(s == null ? '' : s).trim(), low = t.toLowerCase();
+  for (var i = 0; i < STATUS_STEPS.length; i++) if (STATUS_STEPS[i].toLowerCase() === low) return STATUS_STEPS[i];
+  return t;
+}
+function statusClass(s) { s = normStatus(s); return s === 'Resolved' ? 'ok' : s === 'Open' ? 'info' : 'warn'; }
+function statusTag(s) { return '<span class="tag ' + statusClass(s) + '">' + esc(normStatus(s)) + '</span>'; }
 function tracker(status) {
+  status = normStatus(status);
   var at = Math.max(0, STATUS_STEPS.indexOf(status));
   return '<ol class="track" aria-label="Status: ' + esc(status) + '">' + STATUS_STEPS.map(function (s, i) {
     return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + s + '</li>';
@@ -291,18 +379,40 @@ function getUnread() {
 }
 function setUnread() { updateBadges(); }   // kept so older code keeps working
 
+// Number of complaints that are still "Pending", for the admin bell. It comes from PostgreSQL
+// (GET /api/admin/complaints). Only admins who may open the complaint page ask for it.
+// Call loadComplaintAlert() again after changing a complaint to refresh the bell.
+var pendingComplaints = 0;
+function loadComplaintAlert() {
+  if (!ACCOUNT || BLOCKED || !canOpen('admin-complaints.html') || document.body.dataset.role !== 'provost') return Promise.resolve();
+  return complaintApi('/admin/complaints').then(function (d) {
+    pendingComplaints = (d.complaints || []).filter(function (c) { return normStatus(c.status) === 'Pending'; }).length;
+    updateBadges();
+  }).catch(function () {});   // the bell simply stays without this alert if the server cannot be reached
+}
+
+// Number of assigned complaints a staff member still has to finish (GET /api/staff/complaints/my).
+var staffOpenTasks = 0;
+function loadStaffTaskAlert() {
+  if (!ACCOUNT || BLOCKED || ACCOUNT.role !== 'staff') return Promise.resolve();
+  return complaintApi('/staff/complaints/my').then(function (d) {
+    staffOpenTasks = (d.complaints || []).filter(function (c) { return normStatus(c.status) !== 'Resolved'; }).length;
+    updateBadges();
+  }).catch(function () {});
+}
+
 // small alert list for the bell of provost / security / staff
 function getAlerts(role) {
   var out = [], t = todayISO();
   var lateToday = load(LATE_KEY, LATE_SEED).filter(function (l) { return l.iso === t; }).length;
   if (role === 'provost') {
-    var un = getComplaints().filter(function (c) { return c.status !== 'Resolved' && !c.assignedTo; }).length;
-    if (un && canOpen('admin-complaints.html')) out.push({ n: un, href: 'admin-complaints.html', text: un + ' complaint' + (un > 1 ? 's' : '') + ' waiting to be assigned' });
+    var un = pendingComplaints;   // real count from the server (0 until it arrives)
+    if (un && canOpen('admin-complaints.html')) out.push({ n: un, href: 'admin-complaints.html', text: un + ' complaint' + (un > 1 ? 's' : '') + ' pending' });
     if (lateToday && canOpen('admin-late-entry.html')) out.push({ n: lateToday, href: 'admin-late-entry.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' today' });
   } else if (role === 'security') {
     if (lateToday) out.push({ n: lateToday, href: 'security-log.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' recorded today' });
   } else if (role === 'staff') {
-    var open = getComplaints().filter(function (c) { return c.assignedTo === STAFF_ME && c.status !== 'Resolved'; }).length;
+    var open = staffOpenTasks;   // real count from the server (0 until it arrives)
     if (open) out.push({ n: open, href: 'staff.html', text: open + ' task' + (open > 1 ? 's' : '') + ' need your attention' });
   }
   return out;
@@ -355,10 +465,6 @@ function renderLayout() {
   side.querySelectorAll('a[href="index.html"]').forEach(function (a) { a.addEventListener('click', logout); });
 
   var avatar = initials(u.name);
-  if (role === 'student') {
-    var pic = load(AVATAR_KEY, null);
-    if (pic) avatar = '<img src="' + pic + '" alt="">';
-  }
 
   var bell = role === 'student'
     ? '<a href="notifications.html" class="bell"></a>'
@@ -411,6 +517,11 @@ function renderLayout() {
 }
 
 renderLayout();
+loadComplaintAlert();
+loadStaffTaskAlert();
+if (ACCOUNT && !BLOCKED && ACCOUNT.role === 'student' && document.body.dataset.role === 'student' && document.body.dataset.page !== 'profile.html') {
+  loadStudentPicture().then(function (url) { if (url) setTopbarAvatar(url); });
+}
 
 // anything marked data-access="page.html" is only shown to accounts that may open that page
 document.querySelectorAll('[data-access]').forEach(function (el) {

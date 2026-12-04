@@ -49,6 +49,17 @@ Public student registration remains available at `POST /api/register`. The serve
 | GET | `/api/me` | Authenticated | Returns the current account and role from the database |
 | POST | `/api/admin/people` | Provost only | Creates a personnel account with a permitted non-student role |
 | GET | `/api/admin/people` | Provost only | Lists Provost and personnel accounts; never returns password hashes |
+| GET | `/api/notices` | Any logged-in user | Newest first. Optional `?q=` (title/body search) and `?category=` filters. Returns `{ "notices": [...], "total": n }` |
+| POST | `/api/notices` | Provost, Maintenance Admin | Body `{ "title", "category", "body" }`; the author is taken from the login token |
+| PUT | `/api/notices/:id` | Provost, Maintenance Admin | Edits a notice; `404` if it does not exist |
+| DELETE | `/api/notices/:id` | Provost, Maintenance Admin | Deletes a notice; `404` if it does not exist |
+| POST | `/api/complaints` | Students only | Body `{ "category", "subject", "location" (optional), "description" }`; the owner is taken from the login token; starts as `Pending` |
+| GET | `/api/complaints/my` | Students only | The logged-in student's own complaints, newest first. Returns `{ "complaints": [...], "total": n }` |
+| GET | `/api/admin/complaints` | Provost, Maintenance Admin | Every complaint, newest first, with the student's name and room |
+| GET | `/api/admin/complaint-assignees` | Provost, Maintenance Admin | Registered accounts with the Staff role: `{ "staff": [{ "id", "name" }] }` |
+| PUT | `/api/admin/complaints/:id/assign` | Provost, Maintenance Admin | Body `{ "staff_id": n }`. Assigns or reassigns; `400` unless that account exists and has the Staff role; stores `assigned_to`, `assigned_by` (from the token) and `assigned_at`; the status is not changed |
+| GET | `/api/staff/complaints/my` | Staff only | Only complaints assigned to the logged-in staff member |
+| PUT | `/api/staff/complaints/:id/status` | Staff only (the ONLY way to change a status) | Body `{ "status": "Pending" \| "Open" \| "Resolved" }`, any capitalisation. Only forward, one step at a time: Pending → Open → Resolved. `403` if the complaint is not assigned to you, `400` for a step the workflow does not allow, `404` if it does not exist |
 | GET | `/api/health` | Public | Backend health |
 | GET | `/api/health/db` | Public | Database health |
 
@@ -95,3 +106,20 @@ go test ./...
 ```
 
 The tests cover student registration's fixed Student role, the single-Provost seed definition, personnel-role validation, and the Provost-only account creation/listing route authorization.
+
+## Student profile (added)
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | /api/student/profile | student | own profile only (id comes from the JWT) |
+| PUT | /api/student/profile | student | changes name, phone, email only; other fields in the body are ignored |
+| PUT | /api/student/change-password | student | current + new + confirm; other devices are logged out, this one gets a fresh token |
+| GET / POST / DELETE | /api/student/profile/picture | student | JPEG/PNG up to 2 MB, re-encoded, stored as a random file name in `UPLOAD_DIR` |
+| PUT | /api/admin/students/room | provost | body `{registration_number, room_number}` |
+
+`schema.sql` adds `users.profile_picture` and `users.token_version` (safe to run on an existing database).
+
+Integration tests (real PostgreSQL, use an empty TEST database, never your real one):
+
+    TEST_DATABASE_URL="postgres://postgres:PASSWORD@localhost:5432/hallease_test?sslmode=disable" go test ./...
+
+Without `TEST_DATABASE_URL` those tests are skipped and only the unit tests run.

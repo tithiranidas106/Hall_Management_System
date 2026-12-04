@@ -33,20 +33,11 @@
               <select id="cat"><option>Maintenance</option><option>Electricity</option><option>Water</option><option>Dining</option><option>Cleanliness</option><option>Security</option><option>Other</option></select></div>
             <div class="field"><label for="subject">Subject</label><input id="subject" maxlength="80" placeholder="Short title" required></div>
             <div class="field"><label for="place">Location</label><input id="place" maxlength="60" placeholder="e.g. Room 214, 2nd floor corridor"></div>
-            <div class="field"><label for="details">Details</label><textarea id="details" placeholder="Describe the problem" required></textarea></div>
+            <div class="field"><label for="details">Details</label><textarea id="details" maxlength="2000" placeholder="Describe the problem" required></textarea></div>
 
-            <div class="field">
-              <label class="attach-btn" for="photo" style="display:inline-flex"><i data-i="camera"></i> Add photo</label>
-              <input type="file" id="photo" accept="image/*">
-              <div class="preview-box" id="preview" hidden>
-                <img id="previewImg" alt="Selected photo">
-                <button type="button" class="rm" id="removeImg" aria-label="Remove photo">✕</button>
-              </div>
-            </div>
-
-            <button class="btn block" type="submit">Submit Complaint</button>
+            <button class="btn block" type="submit" id="submit">Submit Complaint</button>
           </form>
-          <p class="form-msg" id="msg" hidden></p>
+          <p class="form-msg" id="msg" role="status" hidden></p>
         </div>
       </div>
     </main>
@@ -55,32 +46,42 @@
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    var all = getComplaints();          // everyone's complaints; this page only shows the student's own
-    var filter = 'all', pendingImg = null;
+    // Complaints are stored in PostgreSQL. This page only talks to the Go API (complaintApi in js/common.js):
+    //   GET  /api/complaints/my   -> this student's own complaints
+    //   POST /api/complaints      -> submit a new one
+    // Nothing is kept in localStorage and there is no demo fallback.
+    var all = [], filter = 'all', busy = false;
     var $ = function (id) { return document.getElementById(id); };
 
     function render() {
-      var shown = all.filter(function (c) { return isMine(c) && (filter === 'all' || c.status === filter); });
+      var shown = all.filter(function (c) { return filter === 'all' ||  String(c.status).toLowerCase() === String(filter).toLowerCase(); });
       if (!shown.length) { $('list').innerHTML = '<div class="empty">No complaints here.</div>'; return; }
       $('list').innerHTML = shown.map(function (c) {
         return '<div class="item-row"><div class="grow"><b>#' + c.id + ' ' + esc(c.subject) + '</b> ' + statusTag(c.status) +
-          '<div class="muted">' + esc(c.cat) + ' · ' + esc(c.date) + '</div>' +
-          '<div style="margin-top:6px">' + esc(c.details) + '</div>' +
-          (c.img ? '<img class="complaint-img" src="' + c.img + '" alt="Complaint photo">' : '') +
-          (c.assignedTo ? '<div class="assigned-line"><i data-i="wrench" data-s="15"></i> Assigned to ' + esc(c.assignedTo) + '</div>' : '') +
-          tracker(c.status) + '</div>' +
-          (c.status === 'Pending' && !c.assignedTo ? '<button class="link-btn red" data-withdraw="' + c.id + '">Withdraw</button>' : '') +
-          '</div>';
+          '<div class="muted">' + esc(c.category) + ' · ' + fmtDate(isoDay(c.created_at)) + (c.location ? ' · ' + esc(c.location) : '') + '</div>' +
+          '<div style="margin-top:6px;white-space:pre-line">' + esc(c.description) + '</div>' +
+          (c.assigned_to_name ? '<div class="assigned-line"><i data-i="wrench" data-s="15"></i><span><b>Assigned to:</b> ' + esc(c.assigned_to_name) + '</span></div>' : '') +
+          (c.response ? '<div class="assigned-line"><i data-i="chat" data-s="15"></i><span style="white-space:pre-line"><b>Response' +
+            (c.responded_by ? ' from ' + esc(c.responded_by) : '') + ':</b> ' + esc(c.response) + '</span></div>' : '') +
+          tracker(c.status) + '</div></div>';
       }).join('');
     }
 
+    // (re)load this student's complaints from the server
+    function refresh() {
+      return complaintApi('/complaints/my').then(function (d) {
+        all = d.complaints || [];
+        render();
+      }).catch(function (e) {
+        all = [];
+        $('list').innerHTML = '<div class="empty">' + esc(e.message) + ' <button type="button" class="link-btn" id="retry">Try again</button></div>';
+      });
+    }
+
     $('list').addEventListener('click', function (e) {
-      var id = e.target.dataset.withdraw;
-      if (!id) return;
-      if (!confirm('Withdraw this complaint?')) return;
-      all = all.filter(function (c) { return c.id !== parseInt(id, 10); });
-      saveComplaints(all);
-      render();
+      if (e.target.id !== 'retry') return;
+      $('list').innerHTML = '<div class="empty">Loading your complaints...</div>';
+      refresh();
     });
 
     $('filters').addEventListener('click', function (e) {
@@ -90,44 +91,32 @@
       render();
     });
 
-    $('photo').addEventListener('change', function () {
-      var file = this.files[0];
-      this.value = '';
-      if (!file) return;
-      readImage(file, 800, function (url, problem) {
-        if (!url) { toast(problem); return; }
-        pendingImg = url;
-        $('previewImg').src = url;
-        $('preview').hidden = false;
-      });
-    });
-    $('removeImg').addEventListener('click', function () { pendingImg = null; $('preview').hidden = true; });
+    function say(text, bad) { $('msg').textContent = text; $('msg').className = 'form-msg' + (bad ? ' err' : ''); $('msg').hidden = !text; }
 
     $('form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var nextId = all.reduce(function (m, c) { return Math.max(m, c.id); }, 112) + 1;
-      var d = new Date();
-      var item = {
-        id: nextId, cat: $('cat').value, subject: $('subject').value.trim(), details: $('details').value.trim(),
-        place: $('place').value.trim() || 'Room ' + ME.room,
-        date: d.getDate() + ' ' + d.toLocaleString('en', {month:'short'}) + ' ' + d.getFullYear(),
-        status: 'Pending', student: ME.name + ' (Room ' + ME.room + ')', img: pendingImg
-      };
-      all.unshift(item);
-      if (!save(COMPLAINTS_KEY, all)) {
-        all.shift();
-        toast('Could not save. The photo may be too large.');
-        return;
-      }
-      this.reset();
-      pendingImg = null;
-      $('preview').hidden = true;
-      $('msg').textContent = 'Complaint #' + nextId + ' submitted.';
-      $('msg').hidden = false;
-      render();
+      if (busy) return;
+      var form = this;
+      var body = { category: $('cat').value, subject: $('subject').value.trim(), location: $('place').value.trim(), description: $('details').value.trim() };
+      if (!body.subject) { say('Subject is required.', true); return; }
+      if (!body.description) { say('Details are required.', true); return; }
+      say('');
+      busy = true;
+      $('submit').disabled = true;       // so a double click cannot send it twice
+      complaintApi('/complaints', { method: 'POST', body: body }).then(function (d) {
+        form.reset();
+        say('Complaint #' + d.complaint.id + ' submitted.');
+        return refresh();
+      }).catch(function (err) {
+        say(err.message, true);
+      }).then(function () {
+        busy = false;
+        $('submit').disabled = false;
+      });
     });
 
-    render();
+    $('list').innerHTML = '<div class="empty">Loading your complaints...</div>';
+    refresh();
   </script>
 </body>
 </html>
