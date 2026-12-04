@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Late Entry</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="late-entry.html" data-title="Late Entry">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <p class="page-sub">This page is view-only. Late entries are recorded by the hall security / authority.</p>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="ico red">🌙</div><div><b id="cnt">0 / 3</b><small>Late entries this month</small></div></div>
+        <div class="stat"><div class="ico yellow">⏰</div><div><b>10:00 PM</b><small>Gate closing time</small></div></div>
+        <div class="stat"><div class="ico green">✅</div><div><b id="rem">3</b><small>Remaining this month</small></div></div>
+      </div>
+
+      <div class="card">
+        <h2>My Late Entry Record</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Entry time</th><th>Reason</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var mine = load(LATE_KEY, LATE_SEED).filter(function (l) { return l.reg === ME.reg; })
+      .sort(function (a, b) { return b.iso.localeCompare(a.iso); });
+    var month = mine.filter(function (l) { return l.iso.slice(0, 7) === todayISO().slice(0, 7); }).length;
+    document.getElementById('cnt').textContent = month + ' / 3';
+    document.getElementById('rem').textContent = Math.max(0, 3 - month);
+    document.getElementById('rows').innerHTML = mine.map(function (l) {
+      return '<tr><td>' + fmtDate(l.iso) + '</td><td>' + fmtTime(l.time) + '</td><td>' + esc(l.reason) + '</td></tr>';
+    }).join('') || '<tr><td colspan="3" class="empty">No late entries.</td></tr>';
+  </script>
+</body>
+</html>

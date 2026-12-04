@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Staff Tasks &amp; Directory</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="staff" data-page="staff.html" data-title="Staff — Tasks & Directory">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="stat-strip">
+        <div class="stat"><div class="ico">📋</div><div><b id="nAll">0</b><small>Tasks assigned to you</small></div></div>
+        <div class="stat"><div class="ico yellow">⏰</div><div><b id="nPending">0</b><small>Pending</small></div></div>
+        <div class="stat"><div class="ico">🛠️</div><div><b id="nOpen">0</b><small>Open, in your hands</small></div></div>
+        <div class="stat"><div class="ico green">✅</div><div><b id="nDone">0</b><small>Done</small></div></div>
+      </div>
+
+      <div class="grid g-main">
+
+        <div class="card">
+          <h2>My assigned tasks</h2>
+          <div class="table-wrap">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th class="c-id">#</th>
+                  <th>Complaint</th>
+                  <th class="c-place">Location</th>
+                  <th class="c-status">Status</th>
+                  <th class="c-action">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tasks"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Staff directory</h2>
+          <div id="dir"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // tasks = complaints the Provost / Maintenance Admin assigned to this staff member (PostgreSQL).
+    //   GET /api/staff/complaints/my          -> my assigned complaints
+    //   PUT /api/staff/complaints/:id/status  -> change the status of one of them
+    var all = [], busy = false;
+
+    function showTasks() {
+      var list = all;
+      document.getElementById('nAll').textContent = list.length;
+      var count = function (status) { return list.filter(function (c) { return normStatus(c.status) === status; }).length; };   // case / space safe
+      document.getElementById('nPending').textContent = count('Pending');
+      document.getElementById('nOpen').textContent = count('Open');
+      document.getElementById('nDone').textContent = count('Resolved');
+      document.getElementById('tasks').innerHTML = list.map(function (c) {
+        // the current status and the next step only: Pending -> Open -> Resolved
+        var cur = normStatus(c.status), at = STATUS_STEPS.indexOf(cur);
+        var action = '<select class="assign-select" data-k="status" aria-label="Status" style="width:auto;max-width:100%">' +
+          STATUS_STEPS.slice(Math.max(at, 0), at + 2).map(function (s) { return '<option' + (s === cur ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+          '<button class="btn sm" data-save="' + c.id + '">Update</button>';
+        return '<tr data-id="' + c.id + '"><td>' + c.id + '</td><td><b>' + esc(c.subject) + '</b></td><td>' + esc(c.location || '—') + '</td>' +
+          '<td><span class="tag status-tag ' + statusClass(c.status) + '">' + esc(normStatus(c.status)) + '</span></td>' +
+          '<td><div class="actions">' + action + '</div></td></tr>';
+      }).join('') || '<tr><td colspan="5" class="empty">No tasks assigned to you yet.</td></tr>';
+    }
+
+    function loadTasks() {
+      return complaintApi('/staff/complaints/my').then(function (d) {
+        all = d.complaints || [];
+        showTasks();               // counters are recalculated from the fresh list
+        loadStaffTaskAlert();      // and so is the bell
+      }).catch(function (e) {
+        all = [];
+        showTasks();
+        document.getElementById('tasks').innerHTML = '<tr><td colspan="5" class="empty">' + esc(e.message) + '</td></tr>';
+      });
+    }
+
+    document.getElementById('tasks').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-save]');
+      if (!btn || busy) return;
+      var id = parseInt(btn.dataset.save, 10);
+      var status = btn.closest('tr').querySelector('[data-k=status]').value;
+      busy = true;
+      btn.disabled = true;               // so a double click cannot send it twice
+      complaintApi('/staff/complaints/' + id + '/status', { method: 'PUT', body: { status: status } })
+        .then(function () { toast('Complaint #' + id + ' is now ' + status); return loadTasks(); })
+        .catch(function (err) { toast(err.message); return loadTasks(); })
+        .then(function () { busy = false; });
+    });
+
+    document.getElementById('dir').innerHTML = STAFF.map(function (p) {
+      return '<div class="list-item"><div class="avatar sm">' + esc(initials(p.name)) + '</div>' +
+        '<div><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.role) + ' · ' + esc(p.phone) + '</div></div></div>';
+    }).join('');
+
+    loadTasks();
+  </script>
+</body>
+</html>

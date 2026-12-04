@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase – Login</title>
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+<div class="auth">
+  <section class="hero">
+    <div class="logo"><span class="mark">H</span>HallEase</div>
+
+    <div>
+      <h1>Notices, meals and fees without the queue.</h1>
+      <p>Everything your hall office pins to the board, in one place for students, the provost, staff and security.</p>
+    </div>
+
+    <div class="slips" aria-hidden="true">
+      <div class="slip">
+        <small>Notice · Provost Office</small>
+        <b>Hall fee deadline extended</b>
+        <span>Pay at the accounts office by 31 October.</span>
+      </div>
+      <div class="slip">
+        <small>Tonight's dinner · 8:00 to 9:30 PM</small>
+        <b>Khichuri and beef curry</b>
+        <span>Egg fry and salad on the side.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="form">
+    <form class="box" id="loginForm" autocomplete="off" novalidate>
+      <h2>Welcome back</h2>
+      <p class="muted">Log in to your HallEase account</p>
+
+      <div class="roles">
+        <label><input type="radio" name="role" value="student" checked><span>Student</span></label>
+        <label><input type="radio" name="role" value="provost"><span>Provost</span></label>
+        <label><input type="radio" name="role" value="admin"><span>Admin</span></label>
+        <label><input type="radio" name="role" value="staff"><span>Staff</span></label>
+        <label><input type="radio" name="role" value="security"><span>Security</span></label>
+      </div>
+
+      <div class="field">
+        <label for="uid">Registration Number / ID</label>
+        <input
+          id="uid"
+          name="hallease_login_id"
+          type="text"
+          placeholder="Enter your registration number or ID"
+          autocomplete="off"
+          value=""
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="pw">Password</label>
+        <input
+          id="pw"
+          name="hallease_login_password"
+          type="password"
+          placeholder="Enter your password"
+          autocomplete="new-password"
+          value=""
+          required
+        >
+      </div>
+
+      <p class="err" id="err" hidden></p>
+
+      <button class="btn" id="loginButton" type="submit">Login</button>
+      <p class="alt">New student? <a href="register.html">Create an account</a></p>
+    </form>
+  </section>
+</div>
+
+<script>
+  const API_BASE = 'http://localhost:8080';
+  const form = document.getElementById('loginForm');
+  const err = document.getElementById('err');
+  const button = document.getElementById('loginButton');
+
+  // where each account role lands after login
+  const dashboards = {
+    student: 'dashboard.html',
+    provost: 'admin-dashboard.html',
+    admin_dining: 'admin-dashboard.html',
+    admin_payment: 'admin-dashboard.html',
+    admin_maintenance: 'admin-dashboard.html',
+    security: 'security-dashboard.html',
+    staff: 'staff.html'
+  };
+
+  // the "Admin" button covers the three admin accounts
+  function matchesSelected(role, selected) {
+    return selected === 'admin' ? role.indexOf('admin_') === 0 : role === selected;
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    err.hidden = true;
+    err.textContent = '';
+
+    const registrationNumber = document.getElementById('uid').value.trim();
+    const password = document.getElementById('pw').value;
+    const selectedRole = document.querySelector(
+      'input[name="role"]:checked'
+    ).value;
+
+    if (!registrationNumber || !password) {
+      err.textContent = 'Please enter your ID and password.';
+      err.hidden = false;
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Logging in...';
+
+    try {
+      const response = await fetch(API_BASE + '/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          registration_number: registrationNumber,
+          password: password
+        })
+      });
+
+      // the server may answer with something that is not JSON (proxy error page, crash)
+      const data = await response.json().catch(function () { return {}; });
+
+      if (!response.ok) {
+        throw new Error(data.error || (response.status >= 500
+          ? 'The server had a problem. Please try again.'
+          : 'Login failed. Please try again.'));
+      }
+
+      if (!data.user || !matchesSelected(data.user.role, selectedRole)) {
+        throw new Error('Selected role does not match your account role.');
+      }
+
+      if (!data.token) {
+        throw new Error('Login token was not returned by the server.');
+      }
+
+      const destination = dashboards[data.user.role];
+
+      if (!destination) {
+        throw new Error('No dashboard configured for this role.');
+      }
+
+      sessionStorage.setItem('hallease_token', data.token);
+      sessionStorage.setItem('hallease_user', JSON.stringify(data.user));
+
+      window.location.href = destination;
+
+    } catch (error) {
+      // fetch() itself fails (TypeError) when the Go server is not reachable
+      err.textContent = error instanceof TypeError
+        ? 'Cannot connect to backend. Make sure the Go server is running.'
+        : error.message;
+
+      err.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Login';
+    }
+  });
+</script>
+</body>
+</html>

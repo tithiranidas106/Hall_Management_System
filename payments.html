@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Payments</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="payments.html" data-title="Payments">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <p class="page-sub">Hall fee is charged once a year. Dining is not part of the hall fee.</p>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="ico">💳</div><div><b id="sDue">–</b><small>Hall fee due</small></div></div>
+        <div class="stat"><div class="ico yellow">📅</div><div><b>31 Oct 2026</b><small>Last date to pay</small></div></div>
+        <div class="stat"><div class="ico green">✅</div><div><b id="sTotal">–</b><small>Total paid so far</small></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Hall Fee 2026 <span class="tag warn" id="feeTag"></span></h2>
+        <table>
+          <tbody>
+            <tr><td>Yearly hall fee</td><td><b id="tFee"></b></td></tr>
+            <tr><td>Paid</td><td><b id="tPaid"></b></td></tr>
+            <tr><td>Due</td><td><b id="tDue" style="color:var(--bad)"></b></td></tr>
+            <tr><td>Payment window</td><td>20 Oct 2026 – 31 Oct 2026</td></tr>
+          </tbody>
+        </table>
+        <div class="info-box" style="margin-top:16px">
+          <i data-i="info"></i><span>Online payment is not available. Please pay the due amount at the Hall Accounts Office
+          (Sunday – Thursday, 10:00 AM – 3:00 PM) within the payment window and keep the money receipt.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Payment History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Year</th><th>Fee</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Transactions</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Receipt / Transaction no.</th><th>Amount</th></tr></thead>
+            <tbody id="txns"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // numbers come from what the provost enters on the admin payments page
+    var paid = load(FEES_KEY, FEES_SEED)[ME.reg] || 0, due = FEE - paid, $ = function (id) { return document.getElementById(id); };
+
+    $('sDue').textContent = money(due);
+    $('sTotal').textContent = money(PREV_PAID + paid);
+    $('tFee').textContent = money(FEE);
+    $('tPaid').textContent = money(paid);
+    $('tDue').textContent = money(due);
+    $('feeTag').textContent = due === 0 ? 'Fully paid' : paid ? 'Partly paid' : 'Unpaid';
+    $('feeTag').className = 'tag ' + (due === 0 ? 'ok' : paid ? 'warn' : 'bad');
+
+    $('history').innerHTML =
+      '<tr><td>2026</td><td>' + money(FEE) + '</td><td>' + money(paid) + '</td><td>' + money(due) + '</td>' +
+      '<td><span class="tag ' + (due === 0 ? 'ok' : 'warn') + '">' + (due === 0 ? 'Paid' : 'Due') + '</span></td></tr>' +
+      PREV_YEARS.map(function (y) {
+        return '<tr><td>' + y.year + '</td><td>' + money(y.fee) + '</td><td>' + money(y.paid) + '</td><td>' + money(y.fee - y.paid) + '</td>' +
+          '<td><span class="tag ok">Paid</span></td></tr>';
+      }).join('');
+
+    var mine = load(PAY_KEY, PAY_SEED).filter(function (p) { return p.reg === ME.reg; })
+      .sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.id - a.id; });
+    $('txns').innerHTML = mine.map(function (p) {
+      return '<tr><td>' + fmtDate(p.iso) + '</td><td>' + esc(p.ref) + '</td><td><b>' + money(p.amount) + '</b></td></tr>';
+    }).join('') || '<tr><td colspan="3" class="empty">No payments recorded yet.</td></tr>';
+  </script>
+</body>
+</html>

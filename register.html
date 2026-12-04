@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HallEase – Register</title>
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+
+<body>
+    <div class="auth wide-form">
+
+        <section class="hero">
+            <div class="logo"><span class="mark">H</span>HallEase</div>
+            <div>
+                <h1>Join your hall community.</h1>
+                <p>Register with your university registration number. Your room, fees and complaints will be waiting.</p>
+            </div>
+            <div></div>
+        </section>
+
+        <section class="form">
+            <form class="box" id="regForm" autocomplete="off">
+
+                <h2>Create account</h2>
+                <p class="muted" style="margin-bottom: 18px">
+                    Student registration
+                </p>
+
+                <div class="field">
+                    <label for="fullName">Full Name</label>
+                    <input type="text" id="fullName" name="fullName"
+                        placeholder="Enter your full name"
+                        autocomplete="off" required>
+                </div>
+
+                <div class="row">
+                    <div class="field" style="flex: 1">
+                        <label for="regNumber">Registration Number</label>
+                        <input type="text" id="regNumber" name="regNumber"
+                            placeholder="Enter registration number"
+                            autocomplete="off" required>
+                    </div>
+
+                    <div class="field" style="flex: 1">
+                        <label for="roomNumber">Room Number</label>
+                        <input type="text" id="roomNumber" name="roomNumber"
+                            placeholder="Enter room number"
+                            autocomplete="off" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field" style="flex: 1">
+                        <label for="phone">Phone</label>
+                        <input type="tel" id="phone" name="phone"
+                            placeholder="Enter phone number"
+                            autocomplete="off" required>
+                    </div>
+
+                    <div class="field" style="flex: 1">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email"
+                            placeholder="Enter your email"
+                            autocomplete="off" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field" style="flex: 1">
+                        <label for="department">Department</label>
+                      
+<select id="department" name="department" required>
+    <option value="" disabled selected>Select department</option>
+
+    <option value="Anthropology">Anthropology</option>
+    <option value="Architecture">Architecture</option>
+    <option value="Bangla">Bangla</option>
+    <option value="Biochemistry and Molecular Biology">Biochemistry and Molecular Biology</option>
+    <option value="Business Administration">Business Administration</option>
+    <option value="Chemical Engineering & Polymer Science">Chemical Engineering & Polymer Science</option>
+    <option value="Chemistry">Chemistry</option>
+    <option value="Civil & Environmental Engineering">Civil & Environmental Engineering</option>
+    <option value="Computer Science & Engineering">Computer Science & Engineering</option>
+    <option value="Economics">Economics</option>
+    <option value="Electrical & Electronic Engineering">Electrical & Electronic Engineering</option>
+    <option value="English">English</option>
+    <option value="Food Engineering & Tea Technology">Food Engineering & Tea Technology</option>
+    <option value="Forestry & Environmental Science">Forestry & Environmental Science</option>
+    <option value="Genetic Engineering & Biotechnology">Genetic Engineering & Biotechnology</option>
+    <option value="Geography and Environment">Geography and Environment</option>
+    <option value="Industrial & Production Engineering">Industrial & Production Engineering</option>
+    <option value="Mathematics">Mathematics</option>
+    <option value="Mechanical Engineering">Mechanical Engineering</option>
+    <option value="Oceanography">Oceanography</option>
+    <option value="Petroleum & Mining Engineering">Petroleum & Mining Engineering</option>
+    <option value="Physics">Physics</option>
+    <option value="Political Studies">Political Studies</option>
+    <option value="Public Administration">Public Administration</option>
+    <option value="Social Work">Social Work</option>
+    <option value="Sociology">Sociology</option>
+    <option value="Statistics">Statistics</option>
+</select>
+
+                    </div>
+
+                    <div class="field" style="flex: 1">
+                        <label for="session">Session</label>
+                        <input type="text" id="session" name="session"
+                            placeholder="e.g. 2022-23"
+                            autocomplete="off" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field" style="flex: 1">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password"
+                            placeholder="Enter password"
+                            autocomplete="new-password"
+                            minlength="8" required>
+                    </div>
+
+                    <div class="field" style="flex: 1">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword"
+                            placeholder="Confirm password"
+                            autocomplete="new-password"
+                            minlength="8" required>
+                    </div>
+                </div>
+
+                <p class="err" id="err" hidden></p>
+
+                <button class="btn" type="submit">Register</button>
+
+                <p class="alt">
+                    Already registered?
+                    <a href="index.html">Login</a>
+                </p>
+
+            </form>
+        </section>
+    </div>
+
+    <script>
+        document.getElementById('regForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const err = document.getElementById('err');
+            const submitButton = this.querySelector('button[type="submit"]');
+
+            err.hidden = true;
+            err.textContent = '';
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (password.length < 8) {
+                err.textContent = 'Password must be at least 8 characters.';
+                err.hidden = false;
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                err.textContent = 'Passwords do not match.';
+                err.hidden = false;
+                return;
+            }
+
+            const data = {
+                name: document.getElementById('fullName').value.trim(),
+                registration_number: document.getElementById('regNumber').value.trim(),
+                room_number: document.getElementById('roomNumber').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                department: document.getElementById('department').value,
+                session: document.getElementById('session').value.trim(),
+                password: password,
+                confirm_password: confirmPassword,
+               
+            };
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Registering...';
+
+            try {
+                const response = await fetch('http://localhost:8080/api/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                // the server may answer with something that is not JSON
+                const result = await response.json().catch(function () { return {}; });
+
+                if (!response.ok) {
+                    err.textContent = result.error || (response.status >= 500
+                        ? 'The server had a problem. Please try again.'
+                        : 'Registration failed.');
+                    err.hidden = false;
+                    return;
+                }
+
+                alert('Registration successful!');
+                window.location.href = 'index.html';
+
+            } catch (error) {
+                err.textContent = error instanceof TypeError
+                    ? 'Backend connection failed. Please check that the server is running.'
+                    : 'Something went wrong. Please try again.';
+                err.hidden = false;
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Register';
+            }
+        });
+    </script>
+
+</body>
+</html>

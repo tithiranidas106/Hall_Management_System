@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Complaint Box</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="complaints.html" data-title="Complaint Box">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="grid g-main">
+        <div class="card">
+          <h2>My Complaints</h2>
+          <div class="tabs" id="filters">
+            <button class="on" data-f="all">All</button>
+            <button data-f="Pending">Pending</button>
+            <button data-f="Open">Open</button>
+            <button data-f="Resolved">Resolved</button>
+          </div>
+          <div id="list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Submit a Complaint</h2>
+          <form id="form">
+            <div class="field"><label for="cat">Category</label>
+              <select id="cat"><option>Maintenance</option><option>Electricity</option><option>Water</option><option>Dining</option><option>Cleanliness</option><option>Security</option><option>Other</option></select></div>
+            <div class="field"><label for="subject">Subject</label><input id="subject" maxlength="80" placeholder="Short title" required></div>
+            <div class="field"><label for="place">Location</label><input id="place" maxlength="60" placeholder="e.g. Room 214, 2nd floor corridor"></div>
+            <div class="field"><label for="details">Details</label><textarea id="details" maxlength="2000" placeholder="Describe the problem" required></textarea></div>
+
+            <button class="btn block" type="submit" id="submit">Submit Complaint</button>
+          </form>
+          <p class="form-msg" id="msg" role="status" hidden></p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Complaints are stored in PostgreSQL. This page only talks to the Go API (complaintApi in js/common.js):
+    //   GET  /api/complaints/my   -> this student's own complaints
+    //   POST /api/complaints      -> submit a new one
+    // Nothing is kept in localStorage and there is no demo fallback.
+    var all = [], filter = 'all', busy = false;
+    var $ = function (id) { return document.getElementById(id); };
+
+    function render() {
+      var shown = all.filter(function (c) { return filter === 'all' ||  String(c.status).toLowerCase() === String(filter).toLowerCase(); });
+      if (!shown.length) { $('list').innerHTML = '<div class="empty">No complaints here.</div>'; return; }
+      $('list').innerHTML = shown.map(function (c) {
+        return '<div class="item-row"><div class="grow"><b>#' + c.id + ' ' + esc(c.subject) + '</b> ' + statusTag(c.status) +
+          '<div class="muted">' + esc(c.category) + ' · ' + fmtDate(isoDay(c.created_at)) + (c.location ? ' · ' + esc(c.location) : '') + '</div>' +
+          '<div style="margin-top:6px;white-space:pre-line">' + esc(c.description) + '</div>' +
+          (c.assigned_to_name ? '<div class="assigned-line"><i data-i="wrench" data-s="15"></i><span><b>Assigned to:</b> ' + esc(c.assigned_to_name) + '</span></div>' : '') +
+          (c.response ? '<div class="assigned-line"><i data-i="chat" data-s="15"></i><span style="white-space:pre-line"><b>Response' +
+            (c.responded_by ? ' from ' + esc(c.responded_by) : '') + ':</b> ' + esc(c.response) + '</span></div>' : '') +
+          tracker(c.status) + '</div></div>';
+      }).join('');
+    }
+
+    // (re)load this student's complaints from the server
+    function refresh() {
+      return complaintApi('/complaints/my').then(function (d) {
+        all = d.complaints || [];
+        render();
+      }).catch(function (e) {
+        all = [];
+        $('list').innerHTML = '<div class="empty">' + esc(e.message) + ' <button type="button" class="link-btn" id="retry">Try again</button></div>';
+      });
+    }
+
+    $('list').addEventListener('click', function (e) {
+      if (e.target.id !== 'retry') return;
+      $('list').innerHTML = '<div class="empty">Loading your complaints...</div>';
+      refresh();
+    });
+
+    $('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      filter = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+      render();
+    });
+
+    function say(text, bad) { $('msg').textContent = text; $('msg').className = 'form-msg' + (bad ? ' err' : ''); $('msg').hidden = !text; }
+
+    $('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      var form = this;
+      var body = { category: $('cat').value, subject: $('subject').value.trim(), location: $('place').value.trim(), description: $('details').value.trim() };
+      if (!body.subject) { say('Subject is required.', true); return; }
+      if (!body.description) { say('Details are required.', true); return; }
+      say('');
+      busy = true;
+      $('submit').disabled = true;       // so a double click cannot send it twice
+      complaintApi('/complaints', { method: 'POST', body: body }).then(function (d) {
+        form.reset();
+        say('Complaint #' + d.complaint.id + ' submitted.');
+        return refresh();
+      }).catch(function (err) {
+        say(err.message, true);
+      }).then(function () {
+        busy = false;
+        $('submit').disabled = false;
+      });
+    });
+
+    $('list').innerHTML = '<div class="empty">Loading your complaints...</div>';
+    refresh();
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Security Dashboard</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="security" data-page="security-dashboard.html" data-title="Security Dashboard">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="welcome">
+        <div>
+          <h2 id="hello">Hello</h2>
+          <p>Gate closes at 10:00 PM. Record anyone who comes in after that.</p>
+          <p class="muted" id="today"></p>
+        </div>
+        <a class="btn" href="security-late-entry.html"><i data-i="plus"></i> Record late entry</a>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="ico red">🌙</div><div><b id="a">0</b><small>Late entries today</small></div></div>
+        <div class="stat"><div class="ico yellow">⏰</div><div><b>10:00 PM</b><small>Gate closing time</small></div></div>
+        <div class="stat"><div class="ico">📋</div><div><b id="b">0</b><small>Entries this month</small></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Today's Late Entries </h2>
+        <div id="list"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    document.getElementById('hello').textContent = greeting() + ', Jalal';
+    document.getElementById('today').textContent = longDate();
+    var late = load(LATE_KEY, LATE_SEED), t = todayISO();
+    var today = late.filter(function (l) { return l.iso === t; });
+    document.getElementById('a').textContent = today.length;
+    document.getElementById('b').textContent = late.filter(function (l) { return l.iso.slice(0, 7) === t.slice(0, 7); }).length;
+    document.getElementById('list').innerHTML = today.map(function (l) {
+      return '<div class="list-item"><div class="ico">🌙</div><div><b>' + esc(l.name) + '</b> · Room ' + esc(l.room) +
+        '<div class="muted">' + fmtTime(l.time) + ' · ' + esc(l.reason) + '</div></div></div>';
+    }).join('') || '<div class="empty">No late entries recorded today.</div>';
+  </script>
+</body>
+</html>

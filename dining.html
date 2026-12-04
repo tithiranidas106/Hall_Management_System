@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Dining Management</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="dining.html" data-title="Dining Management">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <h2 class="page-title">Today's Menu</h2>
+      <p class="page-sub" id="menuDate"></p>
+      <div class="page-actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label for="viewDate">View scheduled menu:</label><input id="viewDate" type="date"><button class="btn ghost" id="viewDateBtn" type="button">View</button><button class="btn ghost" id="todayBtn" type="button">Today</button></div>
+
+      <div class="meal-list" id="meals"></div>
+
+      <div class="card">
+        <h2>Previous Menus</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var $=id=>document.getElementById(id), meals=['Breakfast','Lunch','Dinner'], icons={Breakfast:'☀️',Lunch:'🌤️',Dinner:'🌙'};
+    function api(path){return authFetch('/api/dining'+path).then(async r=>{let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not load dining menu');return d;});}
+    function renderMenu(menu){$('menuDate').textContent=fmtDate(menu.date)+' · prices in Taka';$('meals').innerHTML=meals.map(m=>{let x=menu.meals[m];return '<div class="card"><div class="meal-head"><h3>'+icons[m]+' '+m+'</h3><span class="tag info">'+esc(x.time)+'</span></div><ul class="meal-items">'+x.items.map(i=>'<li><span>'+esc(i.name)+'</span><i class="lead"></i><b>'+money(i.price)+'</b></li>').join('')+'</ul></div>';}).join('');}
+    function summary(m,k){return m.meals[k].items.map(x=>x.name).join(', ')||'—';}
+    async function load(selected){try{let d=await api('/menus');let list=d.menus||[],today=todayISO(),chosen=selected||today,current=list.find(x=>x.date===chosen);$('viewDate').value=chosen;if(current)renderMenu(current);else{$('menuDate').textContent=fmtDate(chosen)+' · No menu published for this date';$('meals').innerHTML='<div class="card empty">No dining menu has been published for this date.</div>';}let old=list.filter(x=>x.date<today);$('history').innerHTML=old.map(m=>'<tr><td>'+fmtDate(m.date)+'</td><td>'+esc(summary(m,'Breakfast'))+'</td><td>'+esc(summary(m,'Lunch'))+'</td><td>'+esc(summary(m,'Dinner'))+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">No previous menus.</td></tr>';}catch(e){$('menuDate').textContent='Unable to load menu';$('meals').innerHTML='<div class="card empty">'+esc(e.message)+' <button class="btn ghost" id="retryDining">Retry</button></div>';let b=$('retryDining');if(b)b.onclick=()=>load(selected);}}
+    $('viewDateBtn').onclick=()=>load($('viewDate').value);
+    $('todayBtn').onclick=()=>load(todayISO());
+    var requestedDate = new URLSearchParams(location.search).get('date');
+    load(requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : todayISO());
+  </script>
+</body>
+</html>

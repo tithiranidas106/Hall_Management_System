@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Directories</title>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .directory-toolbar { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .directory-toolbar input { flex:1 1 240px; min-width:190px; }
+    .directory-toolbar select { flex:0 1 220px; }
+    .directory-person { min-width:0; }
+    .directory-person .muted { overflow-wrap:anywhere; }
+    .directory-status { margin:10px 0; }
+    @media(max-width:600px) { .directory-toolbar select { flex:1 1 100%; width:100%; } }
+  </style>
+</head>
+<body data-role="student" data-page="directory.html" data-title="Directories">
+
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <div class="card">
+        <div class="tabs" id="filters" aria-label="Directory sections">
+          <button class="on" type="button" data-f="Student">Students</button>
+          <button type="button" data-f="Authority">Hall Authority</button>
+          <button type="button" data-f="Staff">Staff</button>
+        </div>
+        <div class="directory-toolbar">
+          <input id="q" type="search" placeholder="Search by name, registration, room or department..." aria-label="Search directory">
+          <select id="dept" aria-label="Filter by department"><option value="">All departments</option></select>
+        </div>
+        <p class="muted" id="count" style="margin-bottom:6px" aria-live="polite"></p>
+        <div class="empty" id="loading" role="status">Loading directory...</div>
+        <div class="empty" id="error" role="alert" hidden>
+          <p id="errorMsg">Could not load the directory.</p>
+          <button type="button" class="btn sm" id="retry">Try again</button>
+        </div>
+        <div id="list" aria-live="polite"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    var people = [], tab = 'Student', loaded = false;
+    var roleLabels = {
+      provost: 'Provost',
+      admin_maintenance: 'Maintenance Admin',
+      admin_dining: 'Dining Admin',
+      admin_payment: 'Payment Admin',
+      staff: 'Hall Staff',
+      security: 'Security'
+    };
+
+    function setState(state, message) {
+      $('loading').hidden = state !== 'loading';
+      $('error').hidden = state !== 'error';
+      if (state === 'error') $('errorMsg').textContent = message || 'Could not load the directory.';
+    }
+
+    function populateDepartments() {
+      var select = $('dept'), current = select.value;
+      select.innerHTML = '<option value="">All departments</option>';
+      Array.from(new Set(people.filter(function (p) { return p.kind === 'Student' && p.department; })
+        .map(function (p) { return p.department; }))).sort().forEach(function (d) {
+          var option = document.createElement('option');
+          option.value = d;
+          option.textContent = d;
+          select.appendChild(option);
+        });
+      select.value = current;
+    }
+
+    function render() {
+      if (!loaded) return;
+      var q = $('q').value.trim().toLowerCase(), department = $('dept').value;
+      $('dept').hidden = tab !== 'Student';
+      var shown = people.filter(function (p) {
+        if (p.kind !== tab) return false;
+        if (tab === 'Student' && department && p.department !== department) return false;
+        var text = [p.name, p.registration_number, p.department, p.session, p.room_number,
+          roleLabels[p.role] || p.role, p.phone].join(' ').toLowerCase();
+        return !q || text.indexOf(q) !== -1;
+      });
+      $('count').textContent = shown.length + (shown.length === 1 ? ' person' : ' people');
+      if (!shown.length) {
+        $('list').innerHTML = '<div class="empty">No matching ' + (tab === 'Student' ? 'students' : tab.toLowerCase()) + ' found.</div>';
+        return;
+      }
+      $('list').innerHTML = shown.map(function (p) {
+        var sub, right;
+        if (p.kind === 'Student') {
+          sub = 'Reg ' + p.registration_number + (p.session ? ' · Session ' + p.session : '');
+          right = '<span class="tag info">' + esc(p.department || 'Department not set') + '</span>' +
+            '<div class="muted">' + (p.room_number ? 'Room ' + esc(p.room_number) : 'Room not assigned') + '</div>';
+        } else {
+          sub = roleLabels[p.role] || p.role;
+          right = (p.phone ? '<div>' + esc(p.phone) + '</div>' : '') +
+            '<div class="muted">' + (p.room_number ? esc(p.room_number) : 'Hall Office') + '</div>';
+        }
+        return '<div class="item-row"><div class="person grow directory-person">' +
+          '<div class="avatar">' + esc((p.name || '?').replace(/^(Dr\.|Md\.)\s*/, '').charAt(0)) + '</div>' +
+          '<div><b>' + esc(p.name) + '</b><div class="muted">' + esc(sub) + '</div></div></div>' +
+          '<div class="text-right">' + right + '</div></div>';
+      }).join('');
+    }
+
+    function loadDirectory() {
+      setState('loading');
+      authFetch('/api/directory').then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new Error(d.error || 'Could not load the directory.');
+          people = Array.isArray(d.people) ? d.people : [];
+          loaded = true;
+          populateDepartments();
+          setState('list');
+          render();
+        });
+      }).catch(function (e) {
+        setState('error', e.message);
+      });
+    }
+
+    $('filters').addEventListener('click', function (e) {
+      var button = e.target.closest('button[data-f]');
+      if (!button) return;
+      tab = button.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === button); });
+      render();
+    });
+    $('q').addEventListener('input', render);
+    $('dept').addEventListener('change', render);
+    $('retry').addEventListener('click', loadDirectory);
+    loadDirectory();
+  </script>
+</body>
+</html>

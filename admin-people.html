@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Manage Hall Members</title>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .people-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+      margin-top: 18px;
+    }
+    .people-form-grid .field { margin-bottom: 0; min-width: 0; }
+    .people-form-grid .full { grid-column: 1 / -1; }
+    .people-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 14px 0 8px;
+    }
+    .people-toolbar input { flex: 1 1 220px; min-width: 180px; }
+    .people-toolbar select { flex: 0 1 220px; }
+    .person-role { text-transform: none; }
+    .person-meta { overflow-wrap: anywhere; }
+    @media (max-width: 650px) {
+      .people-form-grid { grid-template-columns: 1fr; }
+      .people-form-grid .full { grid-column: auto; }
+      .people-toolbar select { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body data-role="provost" data-page="admin-people.html" data-title="Manage Hall Members">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-heading">
+        <div>
+          <h2 class="page-title">Manage Hall Members</h2>
+          <p class="page-sub">View students and create or review accounts for hall personnel.</p>
+        </div>
+        <span class="tag info">Provost only</span>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="filters" aria-label="Hall member sections">
+          <button class="on" type="button" data-f="students">Students</button>
+          <button type="button" data-f="personnel">Personnel Accounts</button>
+        </div>
+
+        <section id="studentsPanel">
+          <div class="people-toolbar">
+            <input id="q" type="search" placeholder="Search students by name, registration, department or room..." aria-label="Search students">
+            <select id="studentDepartmentFilter" aria-label="Filter students by department">
+              <option value="">All departments</option>
+            </select>
+          </div>
+          <p class="muted" id="studentCount" aria-live="polite"></p>
+          <div id="studentList"><div class="empty">Loading students...</div></div>
+        </section>
+      </div>
+
+      <section id="personnelPanel" hidden>
+        <div class="card">
+          <h2>Create Personnel Account</h2>
+          <p class="muted">Create login accounts for Staff, Security Guard, Dining Admin, Payment Admin and Maintenance Admin. Students and additional Provost accounts cannot be created here.</p>
+
+          <form id="personForm" autocomplete="off">
+            <div class="people-form-grid">
+              <div class="field">
+                <label for="personName">Full name</label>
+                <input id="personName" name="name" type="text" maxlength="100" placeholder="Enter full name" required>
+              </div>
+
+              <div class="field">
+                <label for="personLoginID">Login ID</label>
+                <input id="personLoginID" name="registration_number" type="text" maxlength="50" minlength="4" pattern="[A-Za-z0-9][A-Za-z0-9._-]{3,49}" placeholder="e.g. staff01" required>
+                <p class="hint">4–50 characters: letters, numbers, dots, underscores or hyphens.</p>
+              </div>
+
+              <div class="field">
+                <label for="personPhone">Phone number</label>
+                <input id="personPhone" name="phone" type="tel" maxlength="20" placeholder="e.g. 01811-222001" required>
+              </div>
+
+              <div class="field">
+                <label for="personEmail">Email address</label>
+                <input id="personEmail" name="email" type="email" maxlength="150" placeholder="name@example.com" required>
+              </div>
+
+              <div class="field">
+                <label for="personRole">Account type</label>
+                <select id="personRole" name="role" required>
+                  <option value="" disabled selected>Select account type</option>
+                  <option value="staff">Staff</option>
+                  <option value="security">Security Guard</option>
+                  <option value="admin_dining">Dining Admin</option>
+                  <option value="admin_payment">Payment Admin</option>
+                  <option value="admin_maintenance">Maintenance Admin</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="personPassword">Temporary password</label>
+                <input id="personPassword" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters" required>
+              </div>
+
+              <div class="field">
+                <label for="personConfirmPassword">Confirm password</label>
+                <input id="personConfirmPassword" name="confirm_password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Re-enter password" required>
+              </div>
+
+              <div class="field full row wrap" style="align-items:flex-end">
+                <button class="btn" id="createPersonButton" type="submit">Create account</button>
+                <button class="btn ghost" type="reset">Clear form</button>
+              </div>
+            </div>
+            <p class="form-msg" id="personFormMessage" role="status" aria-live="polite" hidden></p>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Personnel Accounts <span class="tag gray" id="personnelCount">0 accounts</span></h2>
+          <div class="people-toolbar">
+            <input id="personnelSearch" type="search" placeholder="Search by name, login ID, email or phone..." aria-label="Search personnel accounts">
+            <select id="personnelRoleFilter" aria-label="Filter personnel by role">
+              <option value="">All personnel roles</option>
+              <option value="provost">Provost</option>
+              <option value="staff">Staff</option>
+              <option value="security">Security Guard</option>
+              <option value="admin_dining">Dining Admin</option>
+              <option value="admin_payment">Payment Admin</option>
+              <option value="admin_maintenance">Maintenance Admin</option>
+            </select>
+          </div>
+          <div id="personnelList" aria-live="polite">
+            <div class="empty">Open Personnel Accounts to load the account list.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var tab = 'students';
+    var personnelAccounts = [];
+    var personnelLoaded = false;
+    var students = [];
+    var studentsLoaded = false;
+
+    var roleLabels = {
+      provost: 'Provost',
+      staff: 'Staff',
+      security: 'Security Guard',
+      admin_dining: 'Dining Admin',
+      admin_payment: 'Payment Admin',
+      admin_maintenance: 'Maintenance Admin'
+    };
+
+    function renderStudents() {
+      var q = document.getElementById('q').value.trim().toLowerCase();
+      var department = document.getElementById('studentDepartmentFilter').value;
+      var rows = students.filter(function (p) {
+        var text = [p.name, p.registration_number, p.department, p.session, p.room_number, p.phone, p.email].join(' ').toLowerCase();
+        return (!q || text.indexOf(q) !== -1) && (!department || p.department === department);
+      });
+
+      document.getElementById('studentCount').textContent = rows.length + (rows.length === 1 ? ' student' : ' students');
+      document.getElementById('studentList').innerHTML = rows.map(function (p) {
+        return '<div class="item-row"><div class="person grow"><div class="avatar">' + esc((p.name || '?').charAt(0)) + '</div>' +
+          '<div class="person-meta"><b>' + esc(p.name) + '</b><div class="muted">Reg ' + esc(p.registration_number) +
+          ' · ' + esc(p.department || 'Department not set') + (p.session ? ' · Session ' + esc(p.session) : '') + '</div>' +
+          '<div class="muted">' + esc(p.email) + ' · ' + esc(p.phone || 'No phone') + '</div></div></div>' +
+          '<div class="text-right">' + (p.room_number ? '<span class="tag info">Room ' + esc(p.room_number) + '</span>' :
+          '<span class="tag gray">Room not assigned</span>') + '</div></div>';
+      }).join('') || '<div class="empty">No students match your search.</div>';
+    }
+
+    async function loadStudents(force) {
+      if (studentsLoaded && !force) { renderStudents(); return; }
+      var list = document.getElementById('studentList');
+      list.innerHTML = '<div class="empty">Loading students...</div>';
+      try {
+        var response = await authFetch('/api/admin/students');
+        var result = await response.json().catch(function () { return {}; });
+        if (!response.ok) throw new Error(result.error || 'Could not load students.');
+        students = Array.isArray(result.students) ? result.students : [];
+        studentsLoaded = true;
+        var select = document.getElementById('studentDepartmentFilter');
+        var current = select.value;
+        select.innerHTML = '<option value="">All departments</option>';
+        Array.from(new Set(students.map(function (p) { return p.department; }).filter(Boolean))).sort().forEach(function (dept) {
+          var option = document.createElement('option');
+          option.value = dept;
+          option.textContent = dept;
+          select.appendChild(option);
+        });
+        select.value = current;
+        renderStudents();
+      } catch (error) {
+        list.innerHTML = '<div class="empty">' + esc(error.message || 'Could not load students.') + '</div>';
+      }
+    }
+
+    function renderPersonnel() {
+      var q = document.getElementById('personnelSearch').value.trim().toLowerCase();
+      var role = document.getElementById('personnelRoleFilter').value;
+      var rows = personnelAccounts.filter(function (p) {
+        var text = [p.name, p.registration_number, p.email, p.phone, roleLabels[p.role] || p.role].join(' ').toLowerCase();
+        return (!q || text.indexOf(q) !== -1) && (!role || p.role === role);
+      });
+
+      document.getElementById('personnelCount').textContent = rows.length + (rows.length === 1 ? ' account' : ' accounts');
+      document.getElementById('personnelList').innerHTML = rows.map(function (p) {
+        var created = p.created_at ? new Date(p.created_at).toLocaleDateString() : '—';
+        return '<div class="item-row">' +
+          '<div class="person grow"><div class="avatar">' + esc((p.name || '?').charAt(0)) + '</div>' +
+          '<div class="person-meta"><b>' + esc(p.name) + '</b>' +
+          '<div class="muted">' + esc(roleLabels[p.role] || p.role) + ' · Login ID: ' + esc(p.registration_number) + '</div>' +
+          '<div class="muted">' + esc(p.email) + ' · ' + esc(p.phone || 'No phone') + '</div></div></div>' +
+          '<div class="text-right"><span class="tag info person-role">' + esc(roleLabels[p.role] || p.role) + '</span>' +
+          '<div class="muted" style="margin-top:6px">Created ' + esc(created) + '</div></div></div>';
+      }).join('') || '<div class="empty">No personnel accounts match your search.</div>';
+    }
+
+    function showFormMessage(message, isError) {
+      var el = document.getElementById('personFormMessage');
+      el.textContent = message;
+      el.classList.toggle('err', !!isError);
+      el.hidden = !message;
+    }
+
+    async function loadPersonnel(force) {
+      if (personnelLoaded && !force) {
+        renderPersonnel();
+        return;
+      }
+
+      var list = document.getElementById('personnelList');
+      list.innerHTML = '<div class="empty">Loading personnel accounts...</div>';
+
+      try {
+        var response = await fetch(API_BASE + '/api/admin/people', {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + sessionStorage.getItem('hallease_token') }
+        });
+        var result = await response.json().catch(function () { return {}; });
+
+        if (response.status === 401) {
+          logout();
+          location.replace('index.html');
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(result.error || 'Could not load personnel accounts.');
+        }
+
+        personnelAccounts = Array.isArray(result.people) ? result.people : [];
+        personnelLoaded = true;
+        renderPersonnel();
+      } catch (error) {
+        list.innerHTML = '<div class="empty">' + esc(error.message || 'Could not load personnel accounts.') + '</div>';
+      }
+    }
+
+    document.getElementById('filters').addEventListener('click', function (e) {
+      var button = e.target.closest('button[data-f]');
+      if (!button) return;
+
+      tab = button.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('on', b === button);
+      });
+
+      document.getElementById('studentsPanel').hidden = tab !== 'students';
+      document.getElementById('personnelPanel').hidden = tab !== 'personnel';
+
+      if (tab === 'personnel') loadPersonnel(false);
+      else loadStudents(false);
+    });
+
+    document.getElementById('q').addEventListener('input', renderStudents);
+    document.getElementById('studentDepartmentFilter').addEventListener('change', renderStudents);
+    document.getElementById('personnelSearch').addEventListener('input', renderPersonnel);
+    document.getElementById('personnelRoleFilter').addEventListener('change', renderPersonnel);
+
+    document.getElementById('personForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      showFormMessage('', false);
+
+      var form = this;
+      var button = document.getElementById('createPersonButton');
+      var password = document.getElementById('personPassword').value;
+      var confirmPassword = document.getElementById('personConfirmPassword').value;
+
+      if (password !== confirmPassword) {
+        showFormMessage('Passwords do not match.', true);
+        return;
+      }
+
+      var payload = {
+        name: document.getElementById('personName').value.trim(),
+        registration_number: document.getElementById('personLoginID').value.trim(),
+        phone: document.getElementById('personPhone').value.trim(),
+        email: document.getElementById('personEmail').value.trim(),
+        role: document.getElementById('personRole').value,
+        password: password,
+        confirm_password: confirmPassword
+      };
+
+      button.disabled = true;
+      button.textContent = 'Creating account...';
+
+      try {
+        var response = await fetch(API_BASE + '/api/admin/people', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + sessionStorage.getItem('hallease_token')
+          },
+          body: JSON.stringify(payload)
+        });
+        var result = await response.json().catch(function () { return {}; });
+
+        if (response.status === 401) {
+          logout();
+          location.replace('index.html');
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(result.error || 'Could not create the personnel account.');
+        }
+
+        form.reset();
+        showFormMessage('Account created successfully.', false);
+        toast('Personnel account created.');
+        await loadPersonnel(true);
+      } catch (error) {
+        showFormMessage(error.message || 'Could not create the personnel account.', true);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Create account';
+      }
+    });
+
+    renderStudents();
+  </script>
+</body>
+</html>

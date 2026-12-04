@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Notifications</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="notifications.html" data-title="Notifications">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="card">
+        <h2>Your Notifications <button class="btn sm ghost" id="markAll">Mark all as read</button></h2>
+        <div class="tabs" id="filters">
+          <button class="on" data-f="all">All</button>
+          <button data-f="unread">Unread</button>
+        </div>
+        <div id="list"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var items = [], filter = 'all';
+    function iconFor(message, n) {
+      if (n && n.dining_date) return '🍽️';
+      if (n && n.notice_id) return '📢';
+      return /reacted/.test(message) ? '❤️' : /commented|replied/.test(message) ? '💬' : '🔔';
+    }
+    function displayTime(value) { var d = new Date(value); return isNaN(d.getTime()) ? '' : timeAgo(d.getTime()); }
+    function render() {
+      var shown = items.filter(function (n) { return filter === 'all' || !n.is_read; });
+      var box = document.getElementById('list');
+      if (!shown.length) { box.innerHTML = '<div class="empty">No notifications.</div>'; return; }
+      box.innerHTML = shown.map(function (n) {
+        var text = (n.actor_name ? n.actor_name + ' ' : '') + n.message;
+        var canOpen = !!n.post_id || !!n.notice_id || !!n.dining_date;
+        var targetLabel = n.dining_date ? 'Open dining menu' : (n.notice_id ? 'Open published notice' : 'Open related community post');
+        return '<div class="item-row notification-row ' + (n.is_read ? '' : 'unread') + (canOpen ? ' can-open' : '') + '"' +
+          (canOpen ? ' data-open="' + n.id + '" role="button" tabindex="0" aria-label="' + targetLabel + '"' : '') + '>' +
+          '<div class="ico" style="font-size:18px">' + iconFor(n.message, n) + '</div>' +
+          '<div class="grow"><b>' + esc(text) + '</b><div class="muted">' + esc(displayTime(n.created_at)) + '</div>' +
+          (canOpen ? '<div class="muted notification-hint">' + (n.dining_date ? 'Open dining menu' : (n.notice_id ? 'Open notice' : 'Open related post' + (n.comment_id ? ' and comment' : ''))) + ' →</div>' : '') + '</div>' +
+          (n.is_read ? '' : '<button class="link-btn" data-read="' + n.id + '">Mark as read</button>') + '</div>';
+      }).join('');
+    }
+    function loadNotifications() {
+      notificationApi('').then(function (d) { items = d.notifications || []; updateBadges(); render(); })
+        .catch(function (e) { document.getElementById('list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+    }
+    function markRead(id) {
+      return notificationApi('/' + id + '/read', { method: 'PUT' });
+    }
+    function openNotification(n) {
+      if (!n || (!n.post_id && !n.notice_id && !n.dining_date)) return;
+      markRead(n.id).catch(function () {}).then(function () {
+        if (n.dining_date) {
+          location.href = 'dining.html?date=' + encodeURIComponent(n.dining_date);
+          return;
+        }
+        if (n.notice_id) {
+          location.href = 'notices.html?notice=' + encodeURIComponent(n.notice_id);
+          return;
+        }
+        var url = 'feed.html?post=' + encodeURIComponent(n.post_id);
+        if (n.comment_id) url += '&comment=' + encodeURIComponent(n.comment_id);
+        location.href = url;
+      });
+    }
+    document.getElementById('list').addEventListener('click', function (e) {
+      var readButton = e.target.closest('[data-read]');
+      if (readButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        markRead(readButton.dataset.read).then(loadNotifications).catch(function (err) { toast(err.message); });
+        return;
+      }
+      var row = e.target.closest('[data-open]');
+      if (row) openNotification(items.find(function (n) { return String(n.id) === row.dataset.open; }));
+    });
+    document.getElementById('list').addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open]')) {
+        e.preventDefault();
+        openNotification(items.find(function (n) { return String(n.id) === e.target.dataset.open; }));
+      }
+    });
+    document.getElementById('markAll').addEventListener('click', function () {
+      notificationApi('/read-all', { method: 'PUT' }).then(loadNotifications).catch(function (err) { toast(err.message); });
+    });
+    document.getElementById('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      filter = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+      render();
+    });
+    loadNotifications();
+  </script>
+</body>
+</html>

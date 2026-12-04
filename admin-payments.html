@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Payments</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="provost" data-page="admin-payments.html" data-title="Payments">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="stat-strip">
+        <div class="stat"><div class="ico green">✅</div><div><b id="tPaid">–</b><small>Collected this year</small></div></div>
+        <div class="stat"><div class="ico red">💳</div><div><b id="tDue">–</b><small>Still due</small></div></div>
+        <div class="stat"><div class="ico">👥</div><div><b id="tCount">–</b><small>Students with a due</small></div></div>
+      </div>
+
+      <div class="grid g-main g-pay">
+
+        <!-- payment records -->
+        <div class="card">
+          <h2>Payment records</h2>
+          <div class="search-box" style="margin-bottom:14px">
+            <i data-i="search" data-s="18"></i>
+            <input type="search" id="q" placeholder="Search by name, registration number or receipt" aria-label="Search payments">
+          </div>
+          <p class="muted" id="count" style="margin-bottom:6px"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Student</th><th>Receipt no.</th><th class="text-right">Amount</th><th>Fee status</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- data entry -->
+        <div class="card" style="position:sticky;top:90px">
+          <h2>Enter a payment</h2>
+          <form id="form">
+            <div class="field">
+              <label for="reg">Registration number</label>
+              <input id="reg" list="regs" placeholder="e.g. 2023331084" autocomplete="off" required>
+              <datalist id="regs"></datalist>
+              <div id="who" class="info-box" style="margin-top:10px" hidden></div>
+            </div>
+            <div class="field"><label for="amount">Amount received (৳)</label><input id="amount" type="number" min="1" step="1" required></div>
+            <div class="field"><label for="date">Payment date</label><input id="date" type="date" required></div>
+            <div class="field"><label for="ref">Money receipt / Transaction no.</label><input id="ref" placeholder="e.g. MR-20431" required></div>
+            <button class="btn block" type="submit">Save payment</button>
+          </form>
+          <p class="form-msg" id="msg" hidden></p>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    var student = null;
+
+    $('regs').innerHTML = STUDENTS.map(function (s) { return '<option value="' + s.reg + '">' + esc(s.name) + '</option>'; }).join('');
+    $('date').value = todayISO();
+    $('date').max = todayISO();
+
+    function paidOf(reg) { return load(FEES_KEY, FEES_SEED)[reg] || 0; }
+    function dueOf(s) { return FEE - paidOf(s.reg); }
+    function byReg(reg) { return STUDENTS.filter(function (s) { return s.reg === reg; })[0]; }
+
+    // ---------- records ----------
+    function render() {
+      var q = $('q').value.toLowerCase().trim();
+      var records = load(PAY_KEY, PAY_SEED).slice().sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.id - a.id; });
+      var shown = records.filter(function (p) {
+        var s = byReg(p.reg) || {name: '', room: ''};
+        return (s.name + ' ' + p.reg + ' ' + p.ref).toLowerCase().indexOf(q) !== -1;
+      });
+      $('count').textContent = shown.length + ' payment' + (shown.length === 1 ? '' : 's');
+      $('rows').innerHTML = shown.map(function (p) {
+        var s = byReg(p.reg) || {name: 'Unknown', room: '–'}, due = FEE - paidOf(p.reg);
+        return '<tr><td class="num">' + fmtDate(p.iso) + '</td>' +
+          '<td><b>' + esc(s.name) + '</b><div class="muted num">' + esc(p.reg) + '</div></td>' +
+          '<td class="num">' + esc(p.ref) + '</td>' +
+          '<td class="text-right num"><b>' + money(p.amount) + '</b></td>' +
+          '<td>' + (due === 0 ? '<span class="tag ok">Paid in full</span>' : '<span class="tag warn">' + money(due) + ' due</span>') + '</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="empty">No payments found.</td></tr>';
+
+      var paid = 0, due = 0, cnt = 0;
+      STUDENTS.forEach(function (s) { var p = paidOf(s.reg), d = FEE - p; paid += p; due += d; if (d > 0) cnt++; });
+      $('tPaid').textContent = money(paid);
+      $('tDue').textContent = money(due);
+      $('tCount').textContent = cnt;
+    }
+
+    $('q').addEventListener('input', render);
+
+    // ---------- data entry ----------
+    $('reg').addEventListener('input', function () {
+      student = byReg($('reg').value.trim()) || null;
+      $('who').hidden = !student;
+      if (student) $('who').textContent = student.name + ' · ' + student.dept + ' · Room ' + student.room + ' · Due ' + money(dueOf(student));
+    });
+
+    $('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var msg = $('msg');
+      msg.hidden = false;
+      msg.className = 'form-msg err';
+      if (!student) { msg.textContent = 'No student found with this registration number.'; return; }
+      var amount = parseInt($('amount').value, 10), due = dueOf(student);
+      if (!due) { msg.textContent = student.name + ' has no due amount.'; return; }
+      if (isNaN(amount) || amount < 1 || amount > due) { msg.textContent = 'Amount must be between ৳ 1 and ' + money(due) + ' (the due amount).'; return; }
+
+      recordPayment(student.reg, amount, $('date').value, $('ref').value.trim());
+      if (student.reg === ME.reg) pushNotif('💳', 'Payment of ' + money(amount) + ' received. Remaining due: ' + money(due - amount));
+
+      msg.className = 'form-msg';
+      msg.textContent = 'Saved ' + money(amount) + ' from ' + student.name + '.';
+      this.reset();
+      $('date').value = todayISO();
+      $('who').hidden = true;
+      student = null;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

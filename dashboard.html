@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Dashboard</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="dashboard.html" data-title="Dashboard">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="welcome">
+        <div>
+          <h2 id="hello">Hello</h2>
+          <p id="summary"></p>
+          <p class="muted" id="today"></p>
+        </div>
+        <div class="plate" aria-label="Your room"><small>Room</small><b>214</b><small>East Wing</small></div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="ico">💳</div><div><b id="sDue">–</b><small>Hall fee due (by 31 Oct)</small></div></div>
+        <div class="stat"><div class="ico green">✅</div><div><b id="sPaid">–</b><small>Total paid</small></div></div>
+        <div class="stat"><div class="ico yellow">📝</div><div><b id="sOpen">–</b><small>Open complaints</small></div></div>
+        <div class="stat"><div class="ico red">🌙</div><div><b id="sLate">–</b><small>Late entries this month</small></div></div>
+      </div>
+
+      <div class="grid g-main">
+        <div>
+          <div class="card">
+            <h2>Latest Notices <a href="notices.html" class="btn sm ghost">View all</a></h2>
+            <div id="notices"></div>
+          </div>
+          <div class="card">
+            <h2>Community Highlights <a href="feed.html" class="btn sm ghost">Open feed</a></h2>
+            <div id="posts"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Today's Menu <a href="dining.html" class="btn sm ghost">Details</a></h2>
+            <div id="menu"></div>
+          </div>
+          <div class="card">
+            <h2>Notifications <a href="notifications.html" class="btn sm ghost">View all</a></h2>
+            <div id="notifs"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // welcome band
+    document.getElementById('hello').textContent = greeting() + ', ' + ME.name;
+    document.getElementById('today').textContent = longDate();
+
+    // stat boxes
+    var paid = load(FEES_KEY, FEES_SEED)[ME.reg] || 0;
+    document.getElementById('sDue').textContent = money(FEE - paid);
+    document.getElementById('sPaid').textContent = money(PREV_PAID + paid);
+    var month = todayISO().slice(0, 7);
+    document.getElementById('sLate').textContent =
+      load(LATE_KEY, LATE_SEED).filter(function (l) { return l.reg === ME.reg && l.iso.slice(0, 7) === month; }).length + ' / 3';
+
+    var due = FEE - paid;
+    var feeText = due > 0 ? 'Your hall fee has ' + money(due) + ' due by 31 October. ' : 'Your hall fee is fully paid. ';
+    document.getElementById('summary').textContent = feeText;
+
+    // open complaints (from PostgreSQL): the stat box and the sentence in the welcome band
+    complaintApi('/complaints/my').then(function (d) {
+      var mineOpen = (d.complaints || []).filter(function (c) { return c.status !== 'Resolved'; }).length;
+      document.getElementById('sOpen').textContent = mineOpen;
+      document.getElementById('summary').textContent = feeText +
+        (mineOpen ? 'You have ' + mineOpen + ' complaint' + (mineOpen > 1 ? 's' : '') + ' in progress.' : 'You have no open complaints.');
+    }).catch(function () {
+      document.getElementById('sOpen').textContent = '–';     // could not load: do not show a made-up number
+    });
+
+    // latest 3 notices (from PostgreSQL)
+    noticeApi('').then(function (d) {
+      document.getElementById('notices').innerHTML = (d.notices || []).slice(0, 3).map(function (n) {
+        return '<div class="list-item"><div class="ico">📢</div><div><b>' + esc(n.title) + '</b>' +
+          '<div class="muted">' + esc(n.created_by_name) + ' · ' + fmtDate(isoDay(n.created_at)) + '</div></div></div>';
+      }).join('') || '<div class="empty">No notices yet.</div>';
+    }).catch(function (e) {
+      document.getElementById('notices').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    });
+
+    // latest 2 posts
+    document.getElementById('posts').innerHTML = getPosts().slice(0, 2).map(function (p) {
+      var text = p.text.length > 80 ? p.text.slice(0, 80) + '…' : p.text;
+      return '<div class="list-item"><div class="avatar sm">' + esc(p.name.charAt(0)) + '</div><div>' +
+        '<b>' + esc(p.name) + '</b> <span class="tag info">' + esc(p.type) + '</span> ' + esc(text) +
+        (p.price ? ' <span class="price">' + money(p.price) + '</span>' : '') + '</div></div>';
+    }).join('') || '<div class="empty">Nothing posted yet.</div>';
+
+    // today's menu
+    var menu = getMenu();
+    document.getElementById('menu').innerHTML = Object.keys(menu.meals).map(function (m) {
+      return '<div class="list-item" style="justify-content:space-between"><span style="white-space:nowrap">' + MENU_ICON[m] + ' ' + m +
+        '</span><span class="muted" style="text-align:right">' + esc(mealSummary(menu.meals[m])) + '</span></div>';
+    }).join('');
+
+    // latest 3 notifications
+    document.getElementById('notifs').innerHTML = load(NOTIFS_KEY, NOTIFS_SEED).slice(0, 3).map(function (n) {
+      return '<div class="list-item"><span class="ico">' + n.ico + '</span><span>' + esc(n.text) + '</span></div>';
+    }).join('');
+  </script>
+</body>
+</html>

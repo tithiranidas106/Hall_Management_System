@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Dining Menu</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="provost" data-page="admin-dining.html" data-title="Dining Menu">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-actions" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label>Menu date <input id="menuDate" type="date"></label>
+        <button class="btn" id="loadBtn" type="button">Load date</button>
+        <button class="btn ghost" id="todayBtn" type="button">Today</button>
+      </div>
+      <p class="muted" id="hint">Create or edit the menu for the selected date. Saving publishes it to students.</p>
+      <div class="meal-list" id="meals"></div>
+      <div class="edit-bar" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="saveBtn" type="button">Save / Publish Menu</button>
+        <button class="btn ghost" id="deleteBtn" type="button">Delete Menu</button>
+      </div>
+      <section class="card" style="margin-top:20px"><h2>Scheduled & Previous Menus</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th><th>Action</th></tr></thead><tbody id="history"></tbody></table></div></section>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var $=function(id){return document.getElementById(id)};
+    var meals=['Breakfast','Lunch','Dinner'], icons={Breakfast:'☀️',Lunch:'🌤️',Dinner:'🌙'}, menu=null;
+    function blank(){return {date:$('menuDate').value,meals:{Breakfast:{time:'8:00 – 10:00',items:[]},Lunch:{time:'1:00 – 2:30',items:[]},Dinner:{time:'8:00 – 9:30',items:[]}}};}
+    function api(path,opts){return authFetch('/api/dining'+path,opts||{}).then(async r=>{let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Dining request failed');return d;});}
+    function render(){ $('meals').innerHTML=meals.map(m=>{let x=menu.meals[m];return '<div class="card"><div class="meal-head"><h3>'+icons[m]+' '+m+'</h3><span class="tag info">'+x.time+'</span></div><div>'+x.items.map((it,i)=>'<div class="meal-edit-row"><input data-meal="'+m+'" data-index="'+i+'" data-field="name" value="'+esc(it.name)+'" placeholder="Food item"><input type="number" min="0" step="1" data-meal="'+m+'" data-index="'+i+'" data-field="price" value="'+Number(it.price)+'" placeholder="Price (৳)"><button class="x" type="button" data-remove="'+m+'" data-index="'+i+'">✕</button></div>').join('')+'</div><button class="link-btn" type="button" data-add="'+m+'">+ Add item</button></div>';}).join(''); }
+    function summary(menu,meal){return menu.meals[meal].items.map(x=>x.name).join(', ')||'—';}
+    async function loadDate(){let date=$('menuDate').value;if(!date)return;try{let d=await api('/menus?date='+encodeURIComponent(date));menu=d.menu||blank();menu.date=date;render();$('hint').textContent=d.menu?'Menu loaded. Edit items and save to publish changes.':'No menu exists for this date. Add meals and publish.';}catch(e){toast(e.message);}}
+    async function history(){try{let d=await api('/menus');$('history').innerHTML=(d.menus||[]).map(m=>'<tr><td>'+esc(m.date)+'</td><td>'+esc(summary(m,'Breakfast'))+'</td><td>'+esc(summary(m,'Lunch'))+'</td><td>'+esc(summary(m,'Dinner'))+'</td><td><button class="btn ghost" data-date="'+esc(m.date)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">No menus scheduled.</td></tr>';}catch(e){$('history').innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>';}}
+    $('meals').addEventListener('input',e=>{let d=e.target.dataset;if(d.meal!==undefined)menu.meals[d.meal].items[+d.index][d.field]=d.field==='price'?e.target.value:e.target.value;});
+    $('meals').addEventListener('click',e=>{let a=e.target.closest('[data-add]'),r=e.target.closest('[data-remove]');if(a){menu.meals[a.dataset.add].items.push({name:'',price:0});render();}if(r){menu.meals[r.dataset.remove].items.splice(+r.dataset.index,1);render();}});
+    $('history').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(b){$('menuDate').value=b.dataset.date;loadDate();}});
+    $('loadBtn').onclick=loadDate;$('todayBtn').onclick=()=>{$('menuDate').value=todayISO();loadDate();};
+    $('saveBtn').onclick=async()=>{try{for(let m of meals){menu.meals[m].items=menu.meals[m].items.map(x=>({name:String(x.name).trim(),price:Number(x.price)}));if(!menu.meals[m].items.length||menu.meals[m].items.some(x=>!x.name||!Number.isInteger(x.price)||x.price<0)){toast('Each meal needs at least one item with a valid name and price.');return;}}await api('/menus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(menu)});toast('Menu published and students notified.');await loadDate();await history();}catch(e){toast(e.message);}};
+    $('deleteBtn').onclick=async()=>{if(!confirm('Delete the menu for '+$('menuDate').value+'?'))return;try{await api('/menus/'+encodeURIComponent($('menuDate').value),{method:'DELETE'});menu=blank();render();toast('Menu deleted.');history();}catch(e){toast(e.message);}};
+    $('menuDate').value=todayISO();loadDate();history();
+  </script>
+</body>
+</html>

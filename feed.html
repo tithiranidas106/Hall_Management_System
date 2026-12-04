@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Community Feed</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="student" data-page="feed.html" data-title="Community Feed">
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content" style="max-width:820px">
+
+      <!-- create a post -->
+      <div class="card">
+        <h2>Share something</h2>
+        <form id="form">
+          <textarea id="text" placeholder="What do you want to share with the hall?"></textarea>
+
+          <div class="preview-box" id="preview" hidden>
+            <img id="previewImg" alt="Selected photo">
+            <button type="button" class="rm" id="removeImg" aria-label="Remove photo">✕</button>
+          </div>
+
+          <div class="composer-tools">
+            <select id="type" aria-label="Post type">
+              <option>General</option>
+              <option>Buy &amp; Sell</option>
+              <option>Lost &amp; Found</option>
+            </select>
+            <input id="price" class="price-in" type="number" min="0" step="1" placeholder="Price (৳)" hidden>
+            <label class="attach-btn" for="photo"><i data-i="camera"></i> Add photo</label>
+            <input type="file" id="photo" accept="image/jpeg,image/png,image/webp">
+            <span class="spacer"></span>
+            <button class="btn" type="submit">Post</button>
+          </div>
+          <p class="form-msg err" id="err" hidden></p>
+        </form>
+      </div>
+
+      <div class="tabs" id="filters">
+        <button class="on" data-f="all">All</button>
+        <button data-f="General">General</button>
+        <button data-f="Buy &amp; Sell">Buy &amp; Sell</button>
+        <button data-f="Lost &amp; Found">Lost &amp; Found</button>
+      </div>
+
+      <div id="list"></div>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var REACTIONS = ['👍', '❤️', '😂', '😮'];
+    var posts = [], commentsByPost = {}, filter = 'all', openComments = {}, replyingTo = {}, pendingFile = null;
+    var $ = function (id) { return document.getElementById(id); };
+    var myID = ACCOUNT ? Number(ACCOUNT.id) : 0;
+    function showErr(msg) { $('err').textContent = msg || ''; $('err').hidden = !msg; }
+    function imageURL(path) { return path ? (path.indexOf('http') === 0 ? path : API_BASE + path) : ''; }
+    function fmtDate(s) { var d = new Date(s); return isNaN(d.getTime()) ? 'Just now' : timeAgo(d.getTime()); }
+    function apiError(err) { showErr(err.message || 'Something went wrong.'); }
+
+    $('type').addEventListener('change', function () {
+      $('price').hidden = this.value !== 'Buy & Sell';
+      if ($('price').hidden) $('price').value = '';
+    });
+    $('photo').addEventListener('change', function () {
+      var file = this.files[0]; this.value = '';
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 5 * 1024 * 1024) {
+        showErr('Choose a JPG, PNG or WebP image up to 5 MB.'); return;
+      }
+      pendingFile = file;
+      $('previewImg').src = URL.createObjectURL(file);
+      $('preview').hidden = false; showErr('');
+    });
+    $('removeImg').addEventListener('click', function () {
+      pendingFile = null; $('previewImg').removeAttribute('src'); $('preview').hidden = true;
+    });
+
+    function loadPosts() {
+      $('list').innerHTML = '<div class="card empty">Loading community posts…</div>';
+      communityApi('/posts').then(function (d) {
+        posts = d.posts || [];
+        return Promise.all(posts.map(function (p) {
+          return communityApi('/posts/' + p.id + '/comments').then(function (c) { commentsByPost[p.id] = c.comments || []; });
+        }));
+      }).then(function () { var targetPost = new URLSearchParams(location.search).get('post'); if (targetPost) openComments[targetPost] = true; render(); if (targetPost) focusNotificationTarget(); }).catch(function (e) { $('list').innerHTML = '<div class="card empty">Could not load posts. ' + esc(e.message) + '</div>'; });
+    }
+
+    $('form').addEventListener('submit', async function (e) {
+      e.preventDefault(); showErr('');
+      var text = $('text').value.trim(), type = $('type').value, price = null;
+      if (!text && !pendingFile) { showErr('Write something or add a photo first.'); return; }
+      if (type === 'Buy & Sell' && $('price').value !== '') {
+        price = Number($('price').value);
+        if (!Number.isInteger(price) || price < 0) { showErr('Please enter a valid price.'); return; }
+      }
+      try {
+        var img = '';
+        if (pendingFile) {
+          var fd = new FormData(); fd.append('photo', pendingFile);
+          var uploaded = await communityApi('/upload', { method: 'POST', body: fd });
+          img = uploaded.url;
+        }
+        await communityApi('/posts', { method: 'POST', body: { type: type, text: text, price: price, img: img } });
+        this.reset(); $('price').hidden = true; pendingFile = null; $('preview').hidden = true;
+        toast('Posted to the community feed'); loadPosts();
+      } catch (err) { apiError(err); }
+    });
+
+    var COMMENT_EMOJIS = ['😀','😂','😍','🥰','👍','❤️','🙏','🔥','😢','🎉','😮','😎','💯','🤝'];
+
+    function commentComposer(parentID) {
+      var parent = parentID ? String(parentID) : '';
+      return '<div class="comment-form" data-composer="' + parent + '">' +
+        '<input data-draft placeholder="' + (parent ? 'Write a reply...' : 'Write a comment...') + '" maxlength="2000">' +
+        '<button type="button" class="emoji-trigger" data-act="emoji-toggle" aria-label="Choose emoji" title="Choose emoji">😊</button>' +
+        '<button type="button" class="btn sm" data-act="addc">Send</button>' +
+        '<div class="emoji-picker" data-emoji-picker hidden>' +
+        COMMENT_EMOJIS.map(function (emoji) { return '<button type="button" data-act="emoji" data-e="' + emoji + '" aria-label="Insert ' + emoji + '">' + emoji + '</button>'; }).join('') +
+        '</div></div>';
+    }
+
+    function renderCommentTree(comments, parentID, postID, depth) {
+      var children = comments.filter(function (c) {
+        return Number(c.parent_comment_id || 0) === Number(parentID || 0);
+      });
+      return children.map(function (c) {
+        var cid = Number(c.id), mine = Number(c.user_id) === myID;
+        var childHTML = renderCommentTree(comments, cid, postID, depth + 1);
+        return '<div class="comment-thread" style="margin-left:' + Math.min(depth * 18, 54) + 'px">' +
+          '<div class="comment" id="comment-' + cid + '">' +
+          '<div class="avatar sm">' + esc((c.name || '?').charAt(0)) + '</div>' +
+          '<div class="bubble"><b>' + esc(c.name) + '</b> <span class="muted">· ' + fmtDate(c.created_at) + '</span>' +
+          '<p>' + esc(c.text) + '</p><div class="comment-tools">' +
+          '<button class="link-btn" data-act="reply-toggle" data-cid="' + cid + '">' + (replyingTo[cid] ? 'Cancel reply' : 'Reply') + '</button>' +
+          (mine ? '<button class="link-btn red" data-act="delc" data-cid="' + cid + '">Delete</button>' : '') +
+          '</div></div></div>' +
+          (replyingTo[cid] ? commentComposer(cid) : '') + childHTML + '</div>';
+      }).join('');
+    }
+
+    function focusNotificationTarget() {
+      var params = new URLSearchParams(location.search);
+      var postID = params.get('post'), commentID = params.get('comment');
+      if (!postID) return;
+      openComments[postID] = true;
+      render();
+      window.setTimeout(function () {
+        var target = commentID ? document.getElementById('comment-' + commentID) : document.getElementById('post-card-' + postID);
+        if (target) {
+          target.classList.add('notification-target-highlight');
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 120);
+    }
+
+    function render() {
+      var shown = posts.filter(function (p) { return filter === 'all' || p.type === filter; });
+      if (!shown.length) { $('list').innerHTML = '<div class="card empty">No posts here yet.</div>'; return; }
+      $('list').innerHTML = shown.map(function (p) {
+        var mine = Number(p.user_id) === myID, counts = p.reaction_counts || {}, comments = commentsByPost[p.id] || [];
+        var html = '<div class="card" data-id="' + p.id + '" id="post-card-' + p.id + '">' +
+          '<div class="post-head"><div class="avatar">' + esc((p.name || '?').charAt(0)) + '</div>' +
+          '<div class="grow"><b>' + esc(p.name) + '</b> <span class="tag info">' + esc(p.type) + '</span>' +
+          '<div class="muted">' + fmtDate(p.created_at) + '</div></div>' +
+          (mine ? '<button class="link-btn" data-act="editpost">Edit</button> <button class="link-btn red" data-act="delpost">Delete</button>' : '') + '</div>' +
+          '<div class="post-text">' + esc(p.text) + '</div>' +
+          (p.price !== null && p.price !== undefined ? '<span class="post-price">' + money(p.price) + '</span>' : '') +
+          (p.img ? '<img class="post-img" src="' + esc(imageURL(p.img)) + '" alt="Community post image">' : '') +
+          '<div class="post-actions">' +
+          REACTIONS.map(function (r) { var c = counts[r] || 0; return '<button class="react-btn' + (p.my_reaction === r ? ' on' : '') + '" data-act="react" data-e="' + r + '">' + r + (c ? ' ' + c : '') + '</button>'; }).join('') +
+          '<span class="spacer"></span><button class="react-btn" data-act="togglec"><i data-i="chat" data-s="15"></i> ' + comments.length + (comments.length === 1 ? ' Comment' : ' Comments') + '</button></div>';
+        if (openComments[p.id]) {
+          html += '<div class="comments">' + renderCommentTree(comments, 0, p.id, 0) + commentComposer('') + '</div>';
+        }
+        return html + '</div>';
+      }).join('');
+      paintIcons($('list'));
+    }
+
+    $('list').addEventListener('click', async function (e) {
+      var btn = e.target.closest('[data-act]'); if (!btn) return;
+      var card = btn.closest('[data-id]'), id = card ? Number(card.dataset.id) : 0;
+      var post = posts.find(function (x) { return Number(x.id) === id; });
+      if (!post) return;
+      try {
+        if (btn.dataset.act === 'react') {
+          await communityApi('/posts/' + id + '/reactions', { method: 'POST', body: { emoji: btn.dataset.e } });
+          await loadPosts(); return;
+        }
+        if (btn.dataset.act === 'togglec') {
+          openComments[id] = !openComments[id]; render(); return;
+        }
+        if (btn.dataset.act === 'reply-toggle') {
+          var cid = Number(btn.dataset.cid);
+          replyingTo[cid] = !replyingTo[cid]; render(); return;
+        }
+        if (btn.dataset.act === 'emoji-toggle') {
+          var composer = btn.closest('[data-composer]');
+          var picker = composer.querySelector('[data-emoji-picker]');
+          picker.hidden = !picker.hidden; return;
+        }
+        if (btn.dataset.act === 'emoji') {
+          var emojiComposer = btn.closest('[data-composer]');
+          var draft = emojiComposer.querySelector('[data-draft]');
+          var start = draft.selectionStart || 0, finish = draft.selectionEnd || 0;
+          draft.value = draft.value.slice(0, start) + btn.dataset.e + draft.value.slice(finish);
+          draft.focus();
+          var cursor = start + btn.dataset.e.length;
+          draft.setSelectionRange(cursor, cursor);
+          emojiComposer.querySelector('[data-emoji-picker]').hidden = true;
+          return;
+        }
+        if (btn.dataset.act === 'addc') {
+          var composer = btn.closest('[data-composer]');
+          var input = composer.querySelector('[data-draft]');
+          var text = input.value.trim(); if (!text) return;
+          var parentID = composer.dataset.composer;
+          var body = { text: text };
+          if (parentID) body.parent_comment_id = Number(parentID);
+          await communityApi('/posts/' + id + '/comments', { method: 'POST', body: body });
+          var d = await communityApi('/posts/' + id + '/comments');
+          commentsByPost[id] = d.comments || [];
+          if (parentID) replyingTo[Number(parentID)] = false;
+          openComments[id] = true;
+          render(); return;
+        }
+        if (btn.dataset.act === 'delc') {
+          if (!confirm('Delete this comment? Its related notification(s) will also be removed.')) return;
+          await communityApi('/comments/' + btn.dataset.cid, { method: 'DELETE' });
+          var d2 = await communityApi('/posts/' + id + '/comments');
+          commentsByPost[id] = d2.comments || [];
+          render(); return;
+        }
+        if (btn.dataset.act === 'editpost') {
+          var newText = prompt('Edit your post:', post.text); if (newText === null) return;
+          await communityApi('/posts/' + id, { method: 'PUT', body: { type: post.type, text: newText, price: post.price, img: post.img || '' } });
+          await loadPosts(); return;
+        }
+        if (btn.dataset.act === 'delpost') {
+          if (!confirm('Delete this post and its comments/reactions?')) return;
+          await communityApi('/posts/' + id, { method: 'DELETE' }); await loadPosts(); return;
+        }
+      } catch (err) { showErr(err.message); }
+    });
+    $('filters').addEventListener('click', function (e) {
+      if (e.target.tagName !== 'BUTTON') return;
+      filter = e.target.dataset.f;
+      this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+      render();
+    });
+    loadPosts();
+  </script>
+</body>
+</html>
