@@ -237,3 +237,76 @@ ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ
 CREATE INDEX IF NOT EXISTS notifications_recipient_idx ON public.notifications(recipient_user_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_notice_idx ON public.notifications(notice_id) WHERE notice_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS notifications_comment_idx ON public.notifications(comment_id) WHERE comment_id IS NOT NULL;
+
+
+-- Late-entry records. Security guards create records; students can read only their own.
+-- This migration is additive and repeatable, and preserves all existing application data.
+CREATE TABLE IF NOT EXISTS public.late_entry_records (
+    id BIGSERIAL PRIMARY KEY,
+    student_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+    recorded_by BIGINT NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+    reason VARCHAR(500) NOT NULL DEFAULT 'Not specified',
+    entry_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS late_entry_records_entry_at_idx
+    ON public.late_entry_records (entry_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS late_entry_records_student_idx
+    ON public.late_entry_records (student_id, entry_at DESC);
+
+
+-- Payment management: academic-year fee settings, per-student overrides and verified transactions.
+-- Additive and repeatable. Existing users and all existing application data are preserved.
+CREATE TABLE IF NOT EXISTS public.payment_fee_settings (
+    id BIGSERIAL PRIMARY KEY,
+    academic_year VARCHAR(9) NOT NULL UNIQUE,
+    annual_fee BIGINT NOT NULL CHECK (annual_fee >= 0),
+    deadline DATE,
+    description VARCHAR(500) NOT NULL DEFAULT '',
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT payment_fee_settings_year_check CHECK (academic_year ~ '^[0-9]{4}-[0-9]{4}$')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS payment_fee_settings_one_active_idx
+    ON public.payment_fee_settings(is_active) WHERE is_active=TRUE;
+
+CREATE TABLE IF NOT EXISTS public.payment_student_fees (
+    id BIGSERIAL PRIMARY KEY,
+    student_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    academic_year VARCHAR(9) NOT NULL,
+    annual_fee BIGINT NOT NULL CHECK (annual_fee >= 0),
+    note VARCHAR(500) NOT NULL DEFAULT '',
+    created_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(student_id,academic_year),
+    CONSTRAINT payment_student_fees_year_check CHECK (academic_year ~ '^[0-9]{4}-[0-9]{4}$')
+);
+CREATE INDEX IF NOT EXISTS payment_student_fees_year_idx
+    ON public.payment_student_fees(academic_year,student_id);
+
+CREATE TABLE IF NOT EXISTS public.payment_transactions (
+    id BIGSERIAL PRIMARY KEY,
+    student_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+    academic_year VARCHAR(9) NOT NULL,
+    amount BIGINT NOT NULL CHECK (amount > 0),
+    paid_at DATE NOT NULL,
+    receipt_number VARCHAR(100) NOT NULL,
+    method VARCHAR(30) NOT NULL,
+    transaction_id VARCHAR(100) NOT NULL DEFAULT '',
+    remarks VARCHAR(500) NOT NULL DEFAULT '',
+    recorded_by BIGINT NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT payment_transactions_method_check CHECK (method IN ('Cash','bKash','Nagad','Bank Transfer','Other')),
+    CONSTRAINT payment_transactions_year_check CHECK (academic_year ~ '^[0-9]{4}-[0-9]{4}$')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS payment_transactions_receipt_lower_uq
+    ON public.payment_transactions(lower(receipt_number));
+CREATE INDEX IF NOT EXISTS payment_transactions_student_year_idx
+    ON public.payment_transactions(student_id,academic_year,paid_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS payment_transactions_year_date_idx
+    ON public.payment_transactions(academic_year,paid_at DESC,id DESC);

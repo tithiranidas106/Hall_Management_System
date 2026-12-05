@@ -22,6 +22,7 @@ type Notification struct {
 	DiningDate  *string `json:"dining_date"`
 	CommentID   *int64  `json:"comment_id"`
 	Message     string  `json:"message"`
+	Type        string  `json:"type"`
 	IsRead      bool    `json:"is_read"`
 	CreatedAt   string  `json:"created_at"`
 }
@@ -34,7 +35,7 @@ func (h *NotificationHandler) List(c *gin.Context) {
 			limit = n
 		}
 	}
-	rows, err := h.DB.Query(`SELECT n.id,n.recipient_user_id,n.actor_user_id,COALESCE(u.name,''),n.post_id,n.notice_id,n.dining_date,n.comment_id,n.message,n.is_read,n.created_at
+	rows, err := h.DB.Query(`SELECT n.id,n.recipient_user_id,n.actor_user_id,COALESCE(u.name,''),n.post_id,n.notice_id,n.dining_date,n.comment_id,n.message,n.type,n.is_read,n.created_at
 		FROM public.notifications n LEFT JOIN public.users u ON u.id=n.actor_user_id
 		WHERE n.recipient_user_id=$1 ORDER BY n.created_at DESC,n.id DESC LIMIT $2`, uid, limit)
 	if err != nil {
@@ -49,7 +50,7 @@ func (h *NotificationHandler) List(c *gin.Context) {
 		var actor, post, notice, comment sql.NullInt64
 		var diningDate sql.NullTime
 		var created time.Time
-		if err := rows.Scan(&x.ID, &x.UserID, &actor, &x.ActorName, &post, &notice, &diningDate, &comment, &x.Message, &x.IsRead, &created); err != nil {
+		if err := rows.Scan(&x.ID, &x.UserID, &actor, &x.ActorName, &post, &notice, &diningDate, &comment, &x.Message, &x.Type, &x.IsRead, &created); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load notifications."})
 			return
 		}

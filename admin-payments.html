@@ -3,134 +3,203 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HallEase - Payments</title>
+  <title>HallEase - Payment Administration</title>
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body data-role="provost" data-page="admin-payments.html" data-title="Payments">
-
+<body data-role="provost" data-page="admin-payments.html" data-title="Payment Management">
   <aside class="sidebar" id="sidebar"></aside>
-
   <div class="main">
     <header class="topbar" id="topbar"></header>
-
     <main class="content">
+      <section class="card">
+        <h2>Academic Year Fee Setup</h2>
+        <p class="muted">Set the standard annual fee for all students. You can override the fee for an individual student below.</p>
+        <form id="settingsForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:end">
+          <div class="field"><label for="academicYear">Academic year</label><input id="academicYear" placeholder="2026-2027" pattern="[0-9]{4}-[0-9]{4}" required></div>
+          <div class="field"><label for="annualFee">Standard annual fee (৳)</label><input id="annualFee" type="number" min="1" step="1" required></div>
+          <div class="field"><label for="deadline">Payment deadline</label><input id="deadline" type="date"></div>
+          <div class="field"><label for="description">Fee description</label><input id="description" maxlength="500" placeholder="Annual hall fee"></div>
+          <div style="display:flex;align-items:flex-end;padding-top:22px"><button class="btn" type="submit">Save annual fee</button></div>
+        </form>
+        <p class="form-msg" id="settingsMsg" hidden></p>
+      </section>
+
       <div class="stat-strip">
-        <div class="stat"><div class="ico green">✅</div><div><b id="tPaid">–</b><small>Collected this year</small></div></div>
-        <div class="stat"><div class="ico red">💳</div><div><b id="tDue">–</b><small>Still due</small></div></div>
-        <div class="stat"><div class="ico">👥</div><div><b id="tCount">–</b><small>Students with a due</small></div></div>
+        <div class="stat"><div class="ico green">৳</div><div><b id="totalFee">–</b><small>Total assessed fee</small></div></div>
+        <div class="stat"><div class="ico green">✅</div><div><b id="totalPaid">–</b><small>Total collected</small></div></div>
+        <div class="stat"><div class="ico red">💳</div><div><b id="totalDue">–</b><small>Total outstanding</small></div></div>
+        <div class="stat"><div class="ico">👥</div><div><b id="dueCount">–</b><small>Students with due</small></div></div>
       </div>
+
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2>Student Fee Register</h2><p class="muted">View every student's annual fee, paid amount, outstanding due and payment status on a separate page.</p></div>
+          <a class="btn" href="admin-payment-register.html">Open student register</a>
+        </div>
+      </section>
 
       <div class="grid g-main g-pay">
-
-        <!-- payment records -->
-        <div class="card">
-          <h2>Payment records</h2>
-          <div class="search-box" style="margin-bottom:14px">
-            <i data-i="search" data-s="18"></i>
-            <input type="search" id="q" placeholder="Search by name, registration number or receipt" aria-label="Search payments">
-          </div>
-          <p class="muted" id="count" style="margin-bottom:6px"></p>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Date</th><th>Student</th><th>Receipt no.</th><th class="text-right">Amount</th><th>Fee status</th></tr></thead>
-              <tbody id="rows"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- data entry -->
-        <div class="card" style="position:sticky;top:90px">
-          <h2>Enter a payment</h2>
-          <form id="form">
-            <div class="field">
-              <label for="reg">Registration number</label>
-              <input id="reg" list="regs" placeholder="e.g. 2023331084" autocomplete="off" required>
-              <datalist id="regs"></datalist>
-              <div id="who" class="info-box" style="margin-top:10px" hidden></div>
-            </div>
+        <section class="card">
+          <h2>Record a student payment</h2>
+          <p class="muted">Record money received at the Hall Accounts Office. Saving verifies the payment and updates the student's account.</p>
+          <form id="paymentForm">
+            <div class="field"><label for="reg">Student registration number</label><input id="reg" list="studentRegs" autocomplete="off" placeholder="Enter registration number" required><datalist id="studentRegs"></datalist></div>
+            <div class="info-box" id="selectedStudent" hidden></div>
             <div class="field"><label for="amount">Amount received (৳)</label><input id="amount" type="number" min="1" step="1" required></div>
-            <div class="field"><label for="date">Payment date</label><input id="date" type="date" required></div>
-            <div class="field"><label for="ref">Money receipt / Transaction no.</label><input id="ref" placeholder="e.g. MR-20431" required></div>
-            <button class="btn block" type="submit">Save payment</button>
+            <div class="field"><label for="paidAt">Payment date</label><input id="paidAt" type="date" required></div>
+            <div class="field"><label for="receipt">Money receipt number</label><input id="receipt" maxlength="100" placeholder="e.g. MR-20431" required></div>
+            <div class="field"><label for="method">Payment method</label><select id="method" required><option value="Cash">Cash</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Bank Transfer">Bank Transfer</option><option value="Other">Other</option></select></div>
+            <div class="field"><label for="transactionId">Transaction ID</label><input id="transactionId" maxlength="100" required></div>
+            <div class="field"><label for="remarks">Remarks (optional)</label><textarea id="remarks" rows="2" maxlength="500"></textarea></div>
+            <button class="btn block" type="submit" id="savePayment">Save verified payment</button>
           </form>
-          <p class="form-msg" id="msg" hidden></p>
-        </div>
+          <p class="form-msg" id="paymentMsg" hidden></p>
+        </section>
 
+        <section class="card">
+          <h2>Individual student fee</h2>
+          <p class="muted">Use this when a student's annual fee differs from the standard fee. Removing the override restores the standard fee.</p>
+          <div class="field"><label for="feeStudent">Student registration number</label><input id="feeStudent" list="studentRegs" placeholder="Select student"></div>
+          <div class="field"><label for="individualFee">Individual annual fee (৳)</label><input id="individualFee" type="number" min="0" step="1"></div>
+          <div class="field"><label for="individualNote">Reason / note</label><textarea id="individualNote" rows="2" maxlength="500"></textarea></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="saveIndividual" type="button">Save individual fee</button><button class="btn ghost" id="removeIndividual" type="button">Use standard fee</button></div>
+          <p class="form-msg" id="individualMsg" hidden></p>
+        </section>
       </div>
+
+      <section class="card" id="legacyImportCard" hidden>
+        <h2>Preserve existing browser payment records</h2>
+        <p class="muted">Saved transactions from the previous localStorage-based payment page were found in this browser. Import them into PostgreSQL for the selected academic year. Demo seed data is not imported, and the original browser data is not deleted.</p>
+        <button class="btn ghost" type="button" id="importLegacy">Import saved legacy transactions</button>
+        <p class="form-msg" id="legacyMsg" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>Payment transaction history</h2>
+        <div class="search-box" style="margin-bottom:14px"><i data-i="search" data-s="18"></i><input type="search" id="recordSearch" placeholder="Search student or receipt"></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Receipt</th><th>Method</th><th>Amount</th><th>Recorded by</th></tr></thead><tbody id="recordRows"><tr><td colspan="6" class="empty">Loading records…</td></tr></tbody></table></div>
+      </section>
     </main>
   </div>
-
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    var $ = function (id) { return document.getElementById(id); };
-    var student = null;
-
-    $('regs').innerHTML = STUDENTS.map(function (s) { return '<option value="' + s.reg + '">' + esc(s.name) + '</option>'; }).join('');
-    $('date').value = todayISO();
-    $('date').max = todayISO();
-
-    function paidOf(reg) { return load(FEES_KEY, FEES_SEED)[reg] || 0; }
-    function dueOf(s) { return FEE - paidOf(s.reg); }
-    function byReg(reg) { return STUDENTS.filter(function (s) { return s.reg === reg; })[0]; }
-
-    // ---------- records ----------
-    function render() {
-      var q = $('q').value.toLowerCase().trim();
-      var records = load(PAY_KEY, PAY_SEED).slice().sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.id - a.id; });
-      var shown = records.filter(function (p) {
-        var s = byReg(p.reg) || {name: '', room: ''};
-        return (s.name + ' ' + p.reg + ' ' + p.ref).toLowerCase().indexOf(q) !== -1;
+    (function(){
+      var $=function(id){return document.getElementById(id);}, students=[], selectedPaymentStudent=null, selectedFeeStudent=null;
+      function currentYear(){var y=new Date().getFullYear();return y+'-'+(y+1);}
+      function showMsg(id,text,ok){var el=$(id);el.hidden=false;el.className='form-msg '+(ok?'':'err');el.textContent=text;}
+      function statusTag(status){var cls=status==='Paid'?'ok':status==='Partial'?'warn':status==='Not set'?'gray':'bad';return '<span class="tag '+cls+'">'+esc(status)+'</span>';}
+      function getYear(){return $('academicYear').value.trim();}
+      function loadSettings(){
+        return paymentApi('/admin/payments/settings?academic_year='+encodeURIComponent(getYear())).then(function(d){
+          $('annualFee').value=d.annual_fee||'';$('deadline').value=d.deadline||'';$('description').value=d.description||'';
+        });
+      }
+      function loadStudents(){
+        return paymentApi('/admin/payments/students?academic_year='+encodeURIComponent(getYear())).then(function(d){
+          students=d.students||[];
+          $('totalFee').textContent=money(d.total_fee);$('totalPaid').textContent=money(d.total_paid);$('totalDue').textContent=money(d.total_due);$('dueCount').textContent=d.students_with_due;
+          $('studentRegs').innerHTML=students.map(function(s){return '<option value="'+esc(s.registration_number)+'">'+esc(s.name)+'</option>';}).join('');
+        });
+      }
+      function loadRecords(){
+        return paymentApi('/admin/payments/records?academic_year='+encodeURIComponent(getYear())+'&q='+encodeURIComponent($('recordSearch').value.trim())).then(function(d){
+          $('recordRows').innerHTML=(d.records||[]).map(function(r){
+            return '<tr><td>'+esc(r.paid_at)+'</td><td><b>'+esc(r.student_name)+'</b><div class="muted">'+esc(r.registration_number)+'</div></td><td>'+esc(r.receipt_number)+'</td><td>'+esc(r.method)+'</td><td><b>'+money(r.amount)+'</b></td><td>'+esc(r.recorded_by)+'</td></tr>';
+          }).join('')||'<tr><td colspan="6" class="empty">No payment transactions recorded for this academic year.</td></tr>';
+        });
+      }
+      function applyStudentLink(){
+        var params=new URLSearchParams(location.search),reg=params.get('student'),action=params.get('action');
+        if(!reg)return;
+        if(action==='fee'){
+          $('feeStudent').value=reg;selectFeeStudent();$('individualFee').focus();
+        }else if(action==='payment'){
+          $('reg').value=reg;selectPaymentStudent();$('amount').focus();
+        }
+      }
+      function refresh(){return Promise.all([loadSettings(),loadStudents(),loadRecords()]).then(applyStudentLink).catch(function(e){showMsg('settingsMsg',e.message,false);});}
+      $('academicYear').value=currentYear();$('paidAt').value=todayISO();$('paidAt').max=todayISO();
+      // Offer a one-time, idempotent migration only when the old page actually saved browser data.
+      try {
+        if (localStorage.getItem(PAY_KEY)) $('legacyImportCard').hidden=false;
+      } catch (e) {}
+      $('importLegacy').addEventListener('click',function(){
+        var raw=null;
+        try { raw=localStorage.getItem(PAY_KEY); } catch(e) {}
+        if(!raw){showMsg('legacyMsg','No saved legacy transactions were found in this browser.',false);return;}
+        var legacy;
+        try { legacy=JSON.parse(raw); } catch(e) {showMsg('legacyMsg','The saved legacy payment data could not be read.',false);return;}
+        if(!Array.isArray(legacy)||!legacy.length){showMsg('legacyMsg','There are no saved transactions to import.',false);return;}
+        if(!confirm('Import '+legacy.length+' saved transaction(s) into '+getYear()+'? Existing receipts will be skipped.'))return;
+        var records=legacy.map(function(x){return {registration_number:x.reg,amount:Number(x.amount),paid_at:x.iso,receipt_number:x.ref};});
+        $('importLegacy').disabled=true;
+        paymentApi('/admin/payments/legacy-import',{method:'POST',body:{academic_year:getYear(),records:records}})
+          .then(function(d){showMsg('legacyMsg','Imported '+d.imported+' transaction(s); skipped '+d.skipped+'. Original browser data was kept.',true);return Promise.all([loadStudents(),loadRecords()]);})
+          .catch(function(e){showMsg('legacyMsg',e.message,false);})
+          .finally(function(){$('importLegacy').disabled=false;});
       });
-      $('count').textContent = shown.length + ' payment' + (shown.length === 1 ? '' : 's');
-      $('rows').innerHTML = shown.map(function (p) {
-        var s = byReg(p.reg) || {name: 'Unknown', room: '–'}, due = FEE - paidOf(p.reg);
-        return '<tr><td class="num">' + fmtDate(p.iso) + '</td>' +
-          '<td><b>' + esc(s.name) + '</b><div class="muted num">' + esc(p.reg) + '</div></td>' +
-          '<td class="num">' + esc(p.ref) + '</td>' +
-          '<td class="text-right num"><b>' + money(p.amount) + '</b></td>' +
-          '<td>' + (due === 0 ? '<span class="tag ok">Paid in full</span>' : '<span class="tag warn">' + money(due) + ' due</span>') + '</td></tr>';
-      }).join('') || '<tr><td colspan="5" class="empty">No payments found.</td></tr>';
-
-      var paid = 0, due = 0, cnt = 0;
-      STUDENTS.forEach(function (s) { var p = paidOf(s.reg), d = FEE - p; paid += p; due += d; if (d > 0) cnt++; });
-      $('tPaid').textContent = money(paid);
-      $('tDue').textContent = money(due);
-      $('tCount').textContent = cnt;
-    }
-
-    $('q').addEventListener('input', render);
-
-    // ---------- data entry ----------
-    $('reg').addEventListener('input', function () {
-      student = byReg($('reg').value.trim()) || null;
-      $('who').hidden = !student;
-      if (student) $('who').textContent = student.name + ' · ' + student.dept + ' · Room ' + student.room + ' · Due ' + money(dueOf(student));
-    });
-
-    $('form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var msg = $('msg');
-      msg.hidden = false;
-      msg.className = 'form-msg err';
-      if (!student) { msg.textContent = 'No student found with this registration number.'; return; }
-      var amount = parseInt($('amount').value, 10), due = dueOf(student);
-      if (!due) { msg.textContent = student.name + ' has no due amount.'; return; }
-      if (isNaN(amount) || amount < 1 || amount > due) { msg.textContent = 'Amount must be between ৳ 1 and ' + money(due) + ' (the due amount).'; return; }
-
-      recordPayment(student.reg, amount, $('date').value, $('ref').value.trim());
-      if (student.reg === ME.reg) pushNotif('💳', 'Payment of ' + money(amount) + ' received. Remaining due: ' + money(due - amount));
-
-      msg.className = 'form-msg';
-      msg.textContent = 'Saved ' + money(amount) + ' from ' + student.name + '.';
-      this.reset();
-      $('date').value = todayISO();
-      $('who').hidden = true;
-      student = null;
-      render();
-    });
-
-    render();
+      $('settingsForm').addEventListener('submit',function(e){
+        e.preventDefault();
+        paymentApi('/admin/payments/settings',{method:'PUT',body:{academic_year:getYear(),annual_fee:Number($('annualFee').value),deadline:$('deadline').value,description:$('description').value.trim()}})
+          .then(function(){showMsg('settingsMsg','Annual fee saved. Student payment pages will now show this fee.',true);return refresh();})
+          .catch(function(e){showMsg('settingsMsg',e.message,false);});
+      });
+      $('academicYear').addEventListener('change',function(){refresh();});
+      $('recordSearch').addEventListener('input',function(){loadRecords().catch(function(e){showMsg('paymentMsg',e.message,false);});});
+      function selectPaymentStudent(){
+        var reg=$('reg').value.trim();selectedPaymentStudent=students.find(function(s){return s.registration_number===reg;})||null;
+        $('selectedStudent').hidden=!selectedPaymentStudent;
+        if(selectedPaymentStudent){
+          $('selectedStudent').textContent=selectedPaymentStudent.name+' · '+selectedPaymentStudent.department+' · Room '+(selectedPaymentStudent.room_number||'—')+' · Fee '+money(selectedPaymentStudent.annual_fee)+' · Paid '+money(selectedPaymentStudent.total_paid)+' · Due '+money(selectedPaymentStudent.due);
+          $('amount').max=selectedPaymentStudent.due;
+        }
+      }
+      function findFeeStudent(){
+        var reg=$('feeStudent').value.trim();
+        selectedFeeStudent=students.find(function(s){return s.registration_number===reg;})||null;
+        return selectedFeeStudent;
+      }
+      function selectFeeStudent(){
+        var student=findFeeStudent();
+        if(student){
+          $('individualFee').value=student.annual_fee;
+          $('individualNote').value=student.individual_note||'';
+        } else {
+          $('individualFee').value='';
+          $('individualNote').value='';
+        }
+      }
+      $('reg').addEventListener('change',selectPaymentStudent);$('reg').addEventListener('input',selectPaymentStudent);
+      $('feeStudent').addEventListener('change',selectFeeStudent);
+      $('saveIndividual').addEventListener('click',function(){
+        findFeeStudent();if(!selectedFeeStudent){showMsg('individualMsg','Select a valid student first.',false);return;}
+        paymentApi('/admin/payments/students/'+selectedFeeStudent.student_id+'/fee?academic_year='+encodeURIComponent(getYear()),{method:'PUT',body:{academic_year:getYear(),annual_fee:Number($('individualFee').value),note:$('individualNote').value.trim()}})
+          .then(function(){showMsg('individualMsg','Individual fee saved. The student payment summary is updated for '+getYear()+'.',true);return loadStudents().then(function(){findFeeStudent();});})
+          .catch(function(e){showMsg('individualMsg',e.message,false);});
+      });
+      $('removeIndividual').addEventListener('click',function(){
+        findFeeStudent();if(!selectedFeeStudent){showMsg('individualMsg','Select a valid student first.',false);return;}
+        paymentApi('/admin/payments/students/'+selectedFeeStudent.student_id+'/fee?academic_year='+encodeURIComponent(getYear()),{method:'DELETE'})
+          .then(function(){showMsg('individualMsg','Standard annual fee restored for '+getYear()+'.',true);return loadStudents().then(selectFeeStudent);})
+          .catch(function(e){showMsg('individualMsg',e.message,false);});
+      });
+      $('paymentForm').addEventListener('submit',function(e){
+        e.preventDefault();selectPaymentStudent();
+        if(!selectedPaymentStudent){showMsg('paymentMsg','Select a valid student registration number.',false);return;}
+        $('savePayment').disabled=true;
+        paymentApi('/admin/payments/records',{method:'POST',body:{
+          registration_number:selectedPaymentStudent.registration_number,academic_year:getYear(),amount:Number($('amount').value),
+          paid_at:$('paidAt').value,receipt_number:$('receipt').value.trim(),method:$('method').value,
+          transaction_id:$('transactionId').value.trim(),remarks:$('remarks').value.trim()
+        }}).then(function(d){
+          showMsg('paymentMsg','Payment saved. '+d.student_name+' · Paid '+money(d.total_paid)+' · Due '+money(d.due)+' · '+d.status,true);
+          $('paymentForm').reset();$('paidAt').value=todayISO();$('selectedStudent').hidden=true;selectedPaymentStudent=null;
+          return Promise.all([loadStudents(),loadRecords()]);
+        }).catch(function(e){showMsg('paymentMsg',e.message,false);}).finally(function(){$('savePayment').disabled=false;});
+      });
+      refresh();
+    })();
   </script>
 </body>
 </html>

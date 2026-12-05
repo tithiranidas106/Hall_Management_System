@@ -63,6 +63,8 @@ func newRouter(db *sql.DB, uploadDir string) *gin.Engine {
 	communityHandler := &CommunityHandler{DB: db, UploadDir: uploadDir}
 	registerCommunityRoutes(secured, communityHandler)
 	registerNotificationRoutes(secured, &NotificationHandler{DB: db})
+	registerLateEntryRoutes(secured, &LateEntryHandler{DB: db})
+	registerPaymentRoutes(secured, &PaymentHandler{DB: db})
 	router.Static("/uploads/community", filepath.Join(uploadDir, "community"))
 
 	// Backend health check

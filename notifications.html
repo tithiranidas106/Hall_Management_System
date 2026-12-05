@@ -30,6 +30,7 @@
   <script>
     var items = [], filter = 'all';
     function iconFor(message, n) {
+      if (n && (n.type === 'payment' || /payment|hall fee/i.test(n.message || ''))) return '💳';
       if (n && n.dining_date) return '🍽️';
       if (n && n.notice_id) return '📢';
       return /reacted/.test(message) ? '❤️' : /commented|replied/.test(message) ? '💬' : '🔔';
@@ -41,13 +42,14 @@
       if (!shown.length) { box.innerHTML = '<div class="empty">No notifications.</div>'; return; }
       box.innerHTML = shown.map(function (n) {
         var text = (n.actor_name ? n.actor_name + ' ' : '') + n.message;
-        var canOpen = !!n.post_id || !!n.notice_id || !!n.dining_date;
-        var targetLabel = n.dining_date ? 'Open dining menu' : (n.notice_id ? 'Open published notice' : 'Open related community post');
+        var isPayment = n.type === 'payment' || /payment|hall fee/i.test(n.message || '');
+        var canOpen = isPayment || !!n.post_id || !!n.notice_id || !!n.dining_date;
+        var targetLabel = isPayment ? 'Open payment page' : (n.dining_date ? 'Open dining menu' : (n.notice_id ? 'Open published notice' : 'Open related community post'));
         return '<div class="item-row notification-row ' + (n.is_read ? '' : 'unread') + (canOpen ? ' can-open' : '') + '"' +
           (canOpen ? ' data-open="' + n.id + '" role="button" tabindex="0" aria-label="' + targetLabel + '"' : '') + '>' +
           '<div class="ico" style="font-size:18px">' + iconFor(n.message, n) + '</div>' +
           '<div class="grow"><b>' + esc(text) + '</b><div class="muted">' + esc(displayTime(n.created_at)) + '</div>' +
-          (canOpen ? '<div class="muted notification-hint">' + (n.dining_date ? 'Open dining menu' : (n.notice_id ? 'Open notice' : 'Open related post' + (n.comment_id ? ' and comment' : ''))) + ' →</div>' : '') + '</div>' +
+          (canOpen ? '<div class="muted notification-hint">' + (isPayment ? 'Open payment page' : (n.dining_date ? 'Open dining menu' : (n.notice_id ? 'Open notice' : 'Open related post' + (n.comment_id ? ' and comment' : '')))) + ' →</div>' : '') + '</div>' +
           (n.is_read ? '' : '<button class="link-btn" data-read="' + n.id + '">Mark as read</button>') + '</div>';
       }).join('');
     }
@@ -59,8 +61,14 @@
       return notificationApi('/' + id + '/read', { method: 'PUT' });
     }
     function openNotification(n) {
-      if (!n || (!n.post_id && !n.notice_id && !n.dining_date)) return;
+      if (!n) return;
+      var isPayment = n.type === 'payment' || /payment|hall fee/i.test(n.message || '');
+      if (!isPayment && !n.post_id && !n.notice_id && !n.dining_date) return;
       markRead(n.id).catch(function () {}).then(function () {
+        if (isPayment) {
+          location.href = 'payments.html';
+          return;
+        }
         if (n.dining_date) {
           location.href = 'dining.html?date=' + encodeURIComponent(n.dining_date);
           return;

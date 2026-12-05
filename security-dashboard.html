@@ -7,48 +7,38 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-role="security" data-page="security-dashboard.html" data-title="Security Dashboard">
-
   <aside class="sidebar" id="sidebar"></aside>
-
   <div class="main">
     <header class="topbar" id="topbar"></header>
-
     <main class="content">
       <div class="welcome">
-        <div>
-          <h2 id="hello">Hello</h2>
-          <p>Gate closes at 10:00 PM. Record anyone who comes in after that.</p>
-          <p class="muted" id="today"></p>
-        </div>
+        <div><h2 id="hello">Security Dashboard</h2><p>Record every student who enters after the hall closing time.</p><p class="muted" id="today"></p></div>
         <a class="btn" href="security-late-entry.html"><i data-i="plus"></i> Record late entry</a>
       </div>
-
       <div class="stat-strip">
-        <div class="stat"><div class="ico red">🌙</div><div><b id="a">0</b><small>Late entries today</small></div></div>
+        <div class="stat"><div class="ico red">🌙</div><div><b id="todayCount">—</b><small>Late entries today</small></div></div>
         <div class="stat"><div class="ico yellow">⏰</div><div><b>10:00 PM</b><small>Gate closing time</small></div></div>
-        <div class="stat"><div class="ico">📋</div><div><b id="b">0</b><small>Entries this month</small></div></div>
+        <div class="stat"><div class="ico">📋</div><div><b id="totalCount">—</b><small>Total recorded entries</small></div></div>
       </div>
-
       <div class="card">
-        <h2>Today's Late Entries </h2>
-        <div id="list"></div>
+        <div class="row wrap" style="justify-content:space-between;align-items:center"><h2>Today's Late Entries</h2><a class="btn ghost" href="security-log.html">View all records</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>Student</th><th>Registration</th><th>Room</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div>
       </div>
     </main>
   </div>
-
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
   <script>
-    document.getElementById('hello').textContent = greeting() + ', Jalal';
-    document.getElementById('today').textContent = longDate();
-    var late = load(LATE_KEY, LATE_SEED), t = todayISO();
-    var today = late.filter(function (l) { return l.iso === t; });
-    document.getElementById('a').textContent = today.length;
-    document.getElementById('b').textContent = late.filter(function (l) { return l.iso.slice(0, 7) === t.slice(0, 7); }).length;
-    document.getElementById('list').innerHTML = today.map(function (l) {
-      return '<div class="list-item"><div class="ico">🌙</div><div><b>' + esc(l.name) + '</b> · Room ' + esc(l.room) +
-        '<div class="muted">' + fmtTime(l.time) + ' · ' + esc(l.reason) + '</div></div></div>';
-    }).join('') || '<div class="empty">No late entries recorded today.</div>';
+    var $ = function (id) { return document.getElementById(id); };
+    $('hello').textContent = 'Welcome, ' + (USERS.security.name || 'Security');
+    $('today').textContent = longDate();
+    lateEntryApi('/security/late-entries?date=' + encodeURIComponent(todayISO())).then(function (d) {
+      $('todayCount').textContent = d.today_count || 0;
+      $('totalCount').textContent = d.total_count || 0;
+      $('rows').innerHTML = (d.records || []).map(function (r) {
+        return '<tr><td>' + fmtTime(r.time) + '</td><td>' + esc(r.student_name) + '</td><td>' + esc(r.registration_number) + '</td><td>' + esc(r.room_number) + '</td><td>' + esc(r.reason) + '</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="empty">No late entries recorded today.</td></tr>';
+    }).catch(function (e) { $('rows').innerHTML = '<tr><td colspan="5" class="empty">' + esc(e.message) + '</td></tr>'; });
   </script>
 </body>
 </html>

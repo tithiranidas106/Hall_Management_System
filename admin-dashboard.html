@@ -56,19 +56,33 @@
     var $ = function (id) { return document.getElementById(id); };
     document.getElementById('hello').textContent = greeting() + ', ' + (ACCOUNT ? ACCOUNT.name : 'Provost');
     document.getElementById('today').textContent = longDate();
-    var fees = load(FEES_KEY, FEES_SEED), late = load(LATE_KEY, LATE_SEED);
-
-    var collected = STUDENTS.reduce(function (s, x) { return s + (fees[x.reg] || 0); }, 0);
-    var due = STUDENTS.reduce(function (s, x) { return s + FEE - (fees[x.reg] || 0); }, 0);
-
+    var feeText = 'Payment totals are loading.', complaintText = '';
+    function renderAdminSummary(){ $('summary').textContent = complaintText + feeText; }
     $('sStudents').textContent = STUDENTS.length;
     $('sPosts').textContent = getPosts().length;
-    $('sPaid').textContent = money(collected);
-    $('sDue').textContent = money(due);
-    $('sLate').textContent = late.filter(function (l) { return l.iso === todayISO(); }).length;
+    $('sPaid').textContent = '…';
+    $('sDue').textContent = '…';
+    if (canOpen('admin-payments.html')) {
+      paymentApi('/admin/payments/students').then(function (d) {
+        $('sPaid').textContent = money(d.total_paid || 0);
+        $('sDue').textContent = money(d.total_due || 0);
+        feeText = money(d.total_due || 0) + ' in hall fees is still due for ' + d.academic_year + '.';
+        renderAdminSummary();
+      }).catch(function () {
+        $('sPaid').textContent = '–';
+        $('sDue').textContent = '–';
+        feeText = 'Payment totals could not be loaded.';
+        renderAdminSummary();
+      });
+    } else {
+      feeText = '';
+    }
+    $('sLate').textContent = '…';
+    if (canOpen('admin-late-entry.html')) {
+      lateEntryApi('/admin/late-entries?date=' + encodeURIComponent(todayISO())).then(function (d) { $('sLate').textContent = d.today_count || 0; }).catch(function () { $('sLate').textContent = '–'; });
+    }
 
-    var feeText = money(due) + ' in hall fees is still due.';
-    $('summary').textContent = feeText;
+    renderAdminSummary();
     $('sComplaints').textContent = '–';
 
     // complaints (from PostgreSQL) - only for admins who may open the complaint page
@@ -77,9 +91,10 @@
         var comp = d.complaints || [];        // newest first
         var waiting = comp.filter(function (c) { return c.status === 'Pending'; }).length;
         $('sComplaints').textContent = comp.filter(function (c) { return c.status !== 'Resolved'; }).length + ' / ' + comp.length;
-        $('summary').textContent = (waiting
+        complaintText = waiting
           ? waiting + ' complaint' + (waiting > 1 ? 's are' : ' is') + ' pending. '
-          : 'No complaints are pending. ') + feeText;
+          : 'No complaints are pending. ';
+        renderAdminSummary();
         $('rc').innerHTML = comp.slice(0, 4).map(function (c) {
           return '<div class="list-item"><div class="ico">📝</div><div><b>#' + c.id + ' ' + esc(c.subject) + '</b>' +
             '<div class="muted">' + esc(c.category) + ' · ' + esc(c.student_name) + '</div></div>' + '<span class="spacer"></span>' + statusTag(c.status) + '</div>';
@@ -89,10 +104,14 @@
       });
     }
 
-    $('rl').innerHTML = late.slice().sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.time.localeCompare(a.time); }).slice(0, 4).map(function (l) {
-      return '<div class="list-item"><div class="ico">🌙</div><div><b>' + esc(l.name) + '</b> · Room ' + esc(l.room) +
-        '<div class="muted">' + fmtDate(l.iso) + ', ' + fmtTime(l.time) + '</div></div></div>';
-    }).join('') || '<div class="empty">None</div>';
+    if (canOpen('admin-late-entry.html')) {
+      lateEntryApi('/admin/late-entries').then(function (d) {
+        $('rl').innerHTML = (d.records || []).slice(0, 4).map(function (l) {
+          return '<div class="list-item"><div class="ico">🌙</div><div><b>' + esc(l.student_name) + '</b> · Room ' + esc(l.room_number) +
+            '<div class="muted">' + fmtDate(l.date) + ', ' + fmtTime(l.time) + '</div></div></div>';
+        }).join('') || '<div class="empty">None</div>';
+      }).catch(function (e) { $('rl').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+    }
 
     noticeApi('').then(function (d) {
       $('rn').innerHTML = (d.notices || []).slice(0, 3).map(function (n) {

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Student Payment Register</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="provost" data-page="admin-payment-register.html" data-title="Student Payment Register">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="content">
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><h2>Student Fee Register</h2><p class="muted">All students' annual fees, paid amounts, outstanding balances and payment status.</p></div>
+          <a class="btn ghost" href="admin-payments.html">Payment Management</a>
+        </div>
+        <div class="field" style="max-width:240px;margin-top:12px">
+          <label for="academicYear">Academic year</label>
+          <input id="academicYear" placeholder="2026-2027" pattern="[0-9]{4}-[0-9]{4}">
+        </div>
+        <div class="stat-strip">
+          <div class="stat"><div class="ico green">৳</div><div><b id="totalFee">–</b><small>Total assessed fee</small></div></div>
+          <div class="stat"><div class="ico green">✓</div><div><b id="totalPaid">–</b><small>Total collected</small></div></div>
+          <div class="stat"><div class="ico red">৳</div><div><b id="totalDue">–</b><small>Total outstanding</small></div></div>
+          <div class="stat"><div class="ico">👥</div><div><b id="dueCount">–</b><small>Students with due</small></div></div>
+        </div>
+        <div class="search-box" style="margin:14px 0"><i data-i="search" data-s="18"></i><input type="search" id="studentSearch" placeholder="Search name, registration number or room"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Registration</th><th>Fee type</th><th>Reason / note</th><th>Annual fee</th><th>Paid</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="studentRows"><tr><td colspan="9" class="empty">Loading students…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted" id="studentCount"></p>
+        <p class="form-msg" id="loadMsg" hidden></p>
+      </section>
+    </main>
+  </div>
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    (function(){
+      var $=function(id){return document.getElementById(id);}, timer=null;
+      function currentYear(){var y=new Date().getFullYear();return y+'-'+(y+1);}
+      function statusTag(status){var cls=status==='Paid'?'ok':status==='Partial'?'warn':status==='Not set'?'gray':'bad';return '<span class="tag '+cls+'">'+esc(status)+'</span>';}
+      function load(){
+        var year=$('academicYear').value.trim();
+        paymentApi('/admin/payments/students?academic_year='+encodeURIComponent(year)+'&q='+encodeURIComponent($('studentSearch').value.trim())).then(function(d){
+          var rows=d.students||[];
+          $('studentRows').innerHTML=rows.map(function(s){
+            var feeType=s.individual_fee?'<span class="tag info">Individual</span>':'<span class="tag gray">Standard</span>';
+            return '<tr><td><b>'+esc(s.name)+'</b><div class="muted">'+esc(s.department||'')+' · Room '+esc(s.room_number||'—')+'</div></td>'+
+              '<td>'+esc(s.registration_number)+'</td><td>'+feeType+'</td><td>'+esc(s.individual_fee?(s.individual_note||'No reason provided'):'—')+'</td><td>'+money(s.annual_fee)+'</td><td>'+money(s.total_paid)+'</td>'+
+              '<td><b>'+money(s.due)+'</b></td><td>'+statusTag(s.status)+'</td>'+
+              '<td><div style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn sm ghost" href="admin-payments.html?student='+encodeURIComponent(s.registration_number)+'&action=fee">Set fee</a>'+
+              '<a class="btn sm" href="admin-payments.html?student='+encodeURIComponent(s.registration_number)+'&action=payment">Record payment</a></div></td></tr>';
+          }).join('')||'<tr><td colspan="9" class="empty">No students found.</td></tr>';
+          $('studentCount').textContent=d.total_students+' students · '+d.academic_year;
+          $('totalFee').textContent=money(d.total_fee);$('totalPaid').textContent=money(d.total_paid);
+          $('totalDue').textContent=money(d.total_due);$('dueCount').textContent=d.students_with_due;
+          $('loadMsg').hidden=true;
+        }).catch(function(e){$('loadMsg').hidden=false;$('loadMsg').className='form-msg err';$('loadMsg').textContent=e.message;});
+      }
+      $('academicYear').value=currentYear();
+      $('academicYear').addEventListener('change',load);
+      $('studentSearch').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(load,180);});
+      load();
+    })();
+  </script>
+</body>
+</html>

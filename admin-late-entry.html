@@ -1,52 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HallEase - Late Entry Records</title>
-  <link rel="stylesheet" href="css/app.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HallEase - Late Entry Records</title><link rel="stylesheet" href="css/app.css">
 </head>
 <body data-role="provost" data-page="admin-late-entry.html" data-title="Late Entry Records">
-
-  <aside class="sidebar" id="sidebar"></aside>
-
-  <div class="main">
-    <header class="topbar" id="topbar"></header>
-
-    <main class="content">
-      <div class="card">
-        <div class="row wrap" style="margin-bottom:12px">
-          <input id="q" type="search" placeholder="Search name, reg or room..." style="flex:1;min-width:200px">
-          <input id="d" type="date" style="width:170px" aria-label="Filter by date">
-        </div>
-        <p class="muted" id="count" style="margin-bottom:6px"></p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Room</th><th>Reason</th><th>Recorded by</th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <script src="js/data.js"></script>
-  <script src="js/common.js"></script>
+  <aside class="sidebar" id="sidebar"></aside><div class="main"><header class="topbar" id="topbar"></header><main class="content">
+    <div class="stat-strip">
+      <div class="stat"><div class="ico">📋</div><div><b id="totalCount">—</b><small>Total late-entry records</small></div></div>
+      <div class="stat"><div class="ico red">🌙</div><div><b id="todayCount">—</b><small>Records today</small></div></div>
+    </div>
+    <div class="card">
+      <div class="row wrap" style="margin-bottom:12px"><input id="q" type="search" placeholder="Search name, registration or room..." style="flex:1;min-width:200px"><input id="d" type="date" style="width:170px" aria-label="Filter by date"><button class="btn ghost" id="clearDate" type="button">All dates</button></div>
+      <p class="muted" id="count" style="margin-bottom:8px"></p>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Registration</th><th>Room</th><th>Reason</th><th>Recorded by</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </main></div>
+  <script src="js/data.js"></script><script src="js/common.js"></script>
   <script>
-    var late = load(LATE_KEY, LATE_SEED);
+    var $ = function (id) { return document.getElementById(id); }, allRecords = [];
     function render() {
-      var q = document.getElementById('q').value.toLowerCase(), d = document.getElementById('d').value;
-      var s = late.filter(function (l) { return (!d || l.iso === d) && (l.name + l.reg + l.room).toLowerCase().indexOf(q) !== -1; })
-        .sort(function (a, b) { return b.iso.localeCompare(a.iso) || b.time.localeCompare(a.time); });
-      document.getElementById('count').textContent = s.length + ' record(s)';
-      document.getElementById('rows').innerHTML = s.map(function (l) {
-        return '<tr><td>' + fmtDate(l.iso) + '</td><td>' + fmtTime(l.time) + '</td><td>' + esc(l.name) + '<div class="muted">' + esc(l.reg) + '</div></td>' +
-          '<td>' + esc(l.room) + '</td><td>' + esc(l.reason) + '</td><td>' + esc(l.by) + '</td></tr>';
-      }).join('') || '<tr><td colspan="6" class="empty">No records.</td></tr>';
+      var q = $('q').value.trim().toLowerCase(), date = $('d').value;
+      var records = allRecords.filter(function (r) { return (!date || r.date === date) && (!q || [r.student_name,r.registration_number,r.room_number,r.reason,r.recorded_by].join(' ').toLowerCase().indexOf(q) !== -1); });
+      $('count').textContent = records.length + ' record(s) shown';
+      $('rows').innerHTML = records.map(function (r) { return '<tr><td>' + fmtDate(r.date) + '</td><td>' + fmtTime(r.time) + '</td><td>' + esc(r.student_name) + '</td><td>' + esc(r.registration_number) + '</td><td>' + esc(r.room_number) + '</td><td>' + esc(r.reason) + '</td><td>' + esc(r.recorded_by) + '</td></tr>'; }).join('') || '<tr><td colspan="7" class="empty">No records.</td></tr>';
     }
-    document.getElementById('q').addEventListener('input', render);
-    document.getElementById('d').addEventListener('change', render);
-    render();
+    lateEntryApi('/admin/late-entries').then(function (d) {
+      allRecords = d.records || []; $('totalCount').textContent = d.total_count || 0; $('todayCount').textContent = d.today_count || 0; render();
+    }).catch(function (e) { $('rows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(e.message) + '</td></tr>'; });
+    $('q').addEventListener('input', render); $('d').addEventListener('change', render); $('clearDate').addEventListener('click', function () { $('d').value = ''; render(); });
   </script>
-</body>
-</html>
+</body></html>

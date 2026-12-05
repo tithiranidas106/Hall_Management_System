@@ -88,7 +88,7 @@ var NAV = {
     {
       label: 'Manage', items: [
         ['admin-notices.html', 'megaphone', 'Notices'], ['admin-dining.html', 'utensils', 'Dining Menu'],
-        ['admin-complaints.html', 'clipboard', 'Complaints'], ['admin-payments.html', 'card', 'Payments'],
+        ['admin-complaints.html', 'clipboard', 'Complaints'], ['admin-payments.html', 'card', 'Payments'], ['admin-payment-register.html', 'list', 'Student Payment Register'],
         ['admin-late-entry.html', 'moon', 'Late Entry Records'], ['admin-people.html', 'grad', 'Manage Hall Members']]
     },
     { label: 'Account', items: [['index.html', 'logout', 'Logout']] }
@@ -138,6 +138,7 @@ var ACCESS = {
   'admin-complaints.html': ['provost', 'admin_maintenance'],
   'admin-dining.html':     ['provost', 'admin_dining'],
   'admin-payments.html':   ['provost', 'admin_payment'],
+  'admin-payment-register.html': ['provost', 'admin_payment'],
   'admin-late-entry.html': ['provost'],
   'admin-people.html':     ['provost']
 };
@@ -193,6 +194,34 @@ function notificationApi(path, options) {
   return authFetch('/api/notifications' + (path || ''), options).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (d) {
       if (!r.ok) throw new Error(d.error || 'Notification request failed.');
+      return d;
+    });
+  });
+}
+
+function paymentApi(path, options) {
+  options = options || {};
+  if (options.body && typeof options.body !== 'string') {
+    options.body = JSON.stringify(options.body);
+    options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers);
+  }
+  return authFetch('/api' + (path || ''), options).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      if (!r.ok) throw new Error(d.error || 'Payment request failed.');
+      return d;
+    });
+  });
+}
+
+function lateEntryApi(path, options) {
+  options = options || {};
+  if (options.body && typeof options.body !== 'string') {
+    options.body = JSON.stringify(options.body);
+    options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers);
+  }
+  return authFetch('/api' + (path || ''), options).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      if (!r.ok) throw new Error(d.error || 'Late-entry request failed.');
       return d;
     });
   });
@@ -442,16 +471,29 @@ function loadStaffTaskAlert() {
   }).catch(function () {});
 }
 
+// Late-entry alerts are loaded from PostgreSQL, never from the old demo localStorage list.
+var lateEntriesToday = 0;
+function loadLateEntryAlert() {
+  if (!ACCOUNT || BLOCKED) return Promise.resolve();
+  var role = ACCOUNT.role, path = role === 'security' ? '/security/late-entries' :
+    role === 'provost' ? '/admin/late-entries' : '';
+  if (!path) return Promise.resolve();
+  return lateEntryApi(path + '?date=' + encodeURIComponent(todayISO())).then(function (d) {
+    lateEntriesToday = Number(d.today_count || 0);
+    updateBadges();
+  }).catch(function () {});
+}
+
 // small alert list for the bell of provost / security / staff
 function getAlerts(role) {
-  var out = [], t = todayISO();
-  var lateToday = load(LATE_KEY, LATE_SEED).filter(function (l) { return l.iso === t; }).length;
+  var out = [];
+  var lateToday = lateEntriesToday;
   if (role === 'provost') {
     var un = pendingComplaints;   // real count from the server (0 until it arrives)
     if (un && canOpen('admin-complaints.html')) out.push({ n: un, href: 'admin-complaints.html', text: un + ' complaint' + (un > 1 ? 's' : '') + ' pending' });
     if (lateToday && canOpen('admin-late-entry.html')) out.push({ n: lateToday, href: 'admin-late-entry.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' today' });
   } else if (role === 'security') {
-    if (lateToday) out.push({ n: lateToday, href: 'security-log.html', text: lateToday + ' late entr' + (lateToday > 1 ? 'ies' : 'y') + ' recorded today' });
+    // Security records are shown in the log/dashboard, not as alerts to the guard who created them.
   } else if (role === 'staff') {
     var open = staffOpenTasks;   // real count from the server (0 until it arrives)
     if (open) out.push({ n: open, href: 'staff.html', text: open + ' task' + (open > 1 ? 's' : '') + ' need your attention' });
@@ -510,7 +552,9 @@ function renderLayout() {
 
   var bell = role === 'student'
     ? '<a href="notifications.html" class="bell"></a>'
-    : '<button type="button" class="bell" id="bellBtn"></button><div class="dropdown" id="bellMenu" hidden></div>';
+    : (role === 'security' || role === 'staff'
+      ? '<button type="button" class="bell" id="bellBtn"></button><div class="dropdown" id="bellMenu" hidden></div>'
+      : '');
 
   top.innerHTML =
     '<div class="top-left"><button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu">' + icon('menu', 20) + '</button><h1>' + esc(title) + '</h1></div>' +
@@ -561,6 +605,7 @@ function renderLayout() {
 renderLayout();
 loadComplaintAlert();
 loadStaffTaskAlert();
+loadLateEntryAlert();
 if (ACCOUNT && !BLOCKED && ACCOUNT.role === 'student' && document.body.dataset.role === 'student' && document.body.dataset.page !== 'profile.html') {
   loadStudentPicture().then(function (url) { if (url) setTopbarAvatar(url); });
 }

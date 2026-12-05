@@ -20,11 +20,11 @@
           <p id="summary"></p>
           <p class="muted" id="today"></p>
         </div>
-        <div class="plate" aria-label="Your room"><small>Room</small><b>214</b><small>East Wing</small></div>
+        
       </div>
 
       <div class="stat-strip">
-        <div class="stat"><div class="ico">💳</div><div><b id="sDue">–</b><small>Hall fee due (by 31 Oct)</small></div></div>
+        <div class="stat"><div class="ico">💳</div><div><b id="sDue">–</b><small id="dueLabel">Hall fee due</small></div></div>
         <div class="stat"><div class="ico green">✅</div><div><b id="sPaid">–</b><small>Total paid</small></div></div>
         <div class="stat"><div class="ico yellow">📝</div><div><b id="sOpen">–</b><small>Open complaints</small></div></div>
         <div class="stat"><div class="ico red">🌙</div><div><b id="sLate">–</b><small>Late entries this month</small></div></div>
@@ -62,24 +62,39 @@
     document.getElementById('hello').textContent = greeting() + ', ' + ME.name;
     document.getElementById('today').textContent = longDate();
 
-    // stat boxes
-    var paid = load(FEES_KEY, FEES_SEED)[ME.reg] || 0;
-    document.getElementById('sDue').textContent = money(FEE - paid);
-    document.getElementById('sPaid').textContent = money(PREV_PAID + paid);
-    var month = todayISO().slice(0, 7);
-    document.getElementById('sLate').textContent =
-      load(LATE_KEY, LATE_SEED).filter(function (l) { return l.reg === ME.reg && l.iso.slice(0, 7) === month; }).length + ' / 3';
-
-    var due = FEE - paid;
-    var feeText = due > 0 ? 'Your hall fee has ' + money(due) + ' due by 31 October. ' : 'Your hall fee is fully paid. ';
-    document.getElementById('summary').textContent = feeText;
+    // Payment summary comes from PostgreSQL; legacy localStorage demo values are left untouched.
+    var feeText = 'Loading your annual hall fee. ', complaintText = '';
+    function renderWelcomeSummary(){document.getElementById('summary').textContent=feeText+complaintText;}
+    document.getElementById('sDue').textContent = '…';
+    document.getElementById('sPaid').textContent = '…';
+    paymentApi('/payments/me').then(function (d) {
+      var p = d.payment || {};
+      document.getElementById('sDue').textContent = money(p.due || 0);
+      document.getElementById('dueLabel').textContent = p.deadline ? 'Hall fee due (by ' + fmtDate(p.deadline) + ')' : 'Hall fee due';
+      document.getElementById('sPaid').textContent = money(p.total_paid || 0);
+      if (!p.configured) feeText = 'Your annual hall fee has not been configured yet. ';
+      else if ((p.due || 0) > 0) feeText = 'Your hall fee for ' + p.academic_year + ' has ' + money(p.due) + ' due' + (p.deadline ? ' by ' + fmtDate(p.deadline) : '') + '. ';
+      else feeText = 'Your hall fee is fully paid for ' + p.academic_year + '. ';
+      renderWelcomeSummary();
+    }).catch(function () {
+      document.getElementById('sDue').textContent = '–';
+      document.getElementById('sPaid').textContent = '–';
+      feeText = 'Payment information could not be loaded. ';
+      renderWelcomeSummary();
+    });
+    document.getElementById('sLate').textContent = '…';
+    lateEntryApi('/late-entries/my').then(function (d) {
+      document.getElementById('sLate').textContent = d.month_count || 0;
+    }).catch(function () {
+      document.getElementById('sLate').textContent = '–';
+    });
 
     // open complaints (from PostgreSQL): the stat box and the sentence in the welcome band
     complaintApi('/complaints/my').then(function (d) {
       var mineOpen = (d.complaints || []).filter(function (c) { return c.status !== 'Resolved'; }).length;
       document.getElementById('sOpen').textContent = mineOpen;
-      document.getElementById('summary').textContent = feeText +
-        (mineOpen ? 'You have ' + mineOpen + ' complaint' + (mineOpen > 1 ? 's' : '') + ' in progress.' : 'You have no open complaints.');
+      complaintText = mineOpen ? 'You have ' + mineOpen + ' complaint' + (mineOpen > 1 ? 's' : '') + ' in progress.' : 'You have no open complaints.';
+      renderWelcomeSummary();
     }).catch(function () {
       document.getElementById('sOpen').textContent = '–';     // could not load: do not show a made-up number
     });
@@ -94,25 +109,54 @@
       document.getElementById('notices').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
     });
 
-    // latest 2 posts
-    document.getElementById('posts').innerHTML = getPosts().slice(0, 2).map(function (p) {
-      var text = p.text.length > 80 ? p.text.slice(0, 80) + '…' : p.text;
-      return '<div class="list-item"><div class="avatar sm">' + esc(p.name.charAt(0)) + '</div><div>' +
-        '<b>' + esc(p.name) + '</b> <span class="tag info">' + esc(p.type) + '</span> ' + esc(text) +
-        (p.price ? ' <span class="price">' + money(p.price) + '</span>' : '') + '</div></div>';
-    }).join('') || '<div class="empty">Nothing posted yet.</div>';
+    // latest 2 community posts (PostgreSQL-backed, same source as Community Feed).
+    communityApi('/posts').then(function (d) {
+      var posts = d.posts || [];
+      document.getElementById('posts').innerHTML = posts.slice(0, 2).map(function (p) {
+        var text = (p.text || '').length > 80 ? p.text.slice(0, 80) + '…' : (p.text || '');
+        var price = p.price ? ' <span class="price">' + money(p.price) + '</span>' : '';
+        return '<a class="list-item" href="feed.html?post=' + encodeURIComponent(p.id) + '" style="display:flex;text-decoration:none;color:inherit">' +
+          '<div class="avatar sm">' + esc((p.name || '?').charAt(0)) + '</div><div>' +
+          '<b>' + esc(p.name || 'Hall member') + '</b> <span class="tag info">' + esc(p.type || 'General') + '</span> ' + esc(text) + price +
+          '<div class="muted">' + Number(p.comment_count || 0) + ' comments · Open post →</div></div></a>';
+      }).join('') || '<div class="empty">Nothing posted yet.</div>';
+    }).catch(function (e) {
+      document.getElementById('posts').innerHTML = '<div class="empty">Could not load community posts. ' + esc(e.message) + '</div>';
+    });
 
-    // today's menu
-    var menu = getMenu();
-    document.getElementById('menu').innerHTML = Object.keys(menu.meals).map(function (m) {
-      return '<div class="list-item" style="justify-content:space-between"><span style="white-space:nowrap">' + MENU_ICON[m] + ' ' + m +
-        '</span><span class="muted" style="text-align:right">' + esc(mealSummary(menu.meals[m])) + '</span></div>';
-    }).join('');
+    // Today's menu (PostgreSQL-backed, consistent with the Dining page).
+    authFetch('/api/dining/menus').then(function (r) {
+      return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Could not load dining menu.'); return d; });
+    }).then(function (d) {
+      var todayMenu = (d.menus || []).find(function (m) { return m.date === todayISO(); });
+      var box = document.getElementById('menu');
+      if (!todayMenu) { box.innerHTML = '<div class="empty">No menu published for today.</div>'; return; }
+      box.innerHTML = ['Breakfast','Lunch','Dinner'].map(function (meal) {
+        var data = todayMenu.meals && todayMenu.meals[meal] ? todayMenu.meals[meal] : {items:[]};
+        var names = (data.items || []).map(function (item) { return item.name; }).filter(Boolean).join(', ');
+        return '<div class="list-item" style="justify-content:space-between"><span style="white-space:nowrap">' +
+          (MENU_ICON[meal] || '🍽️') + ' ' + meal + '</span><span class="muted" style="text-align:right">' +
+          esc(names || 'No items published') + '</span></div>';
+      }).join('');
+    }).catch(function (e) {
+      document.getElementById('menu').innerHTML = '<div class="empty">Could not load today\'s menu. ' + esc(e.message) + '</div>';
+    });
 
-    // latest 3 notifications
-    document.getElementById('notifs').innerHTML = load(NOTIFS_KEY, NOTIFS_SEED).slice(0, 3).map(function (n) {
-      return '<div class="list-item"><span class="ico">' + n.ico + '</span><span>' + esc(n.text) + '</span></div>';
-    }).join('');
+    // Latest 3 notifications from PostgreSQL, not the legacy localStorage demo list.
+    notificationApi('?limit=3').then(function (d) {
+      var list = d.notifications || [];
+      document.getElementById('notifs').innerHTML = list.slice(0, 3).map(function (n) {
+        var isPayment = n.type === 'payment' || /payment|hall fee/i.test(n.message || '');
+        var icon = isPayment ? '💳' : n.dining_date ? '🍽️' : n.notice_id ? '📢' : n.post_id ? '💬' : '🔔';
+        var target = isPayment ? 'payments.html' : n.dining_date ? 'dining.html?date=' + encodeURIComponent(n.dining_date) : n.notice_id ? 'notices.html?notice=' + encodeURIComponent(n.notice_id) : n.post_id ? 'feed.html?post=' + encodeURIComponent(n.post_id) : '';
+        var content = '<span class="ico">' + icon + '</span><span><b>' +
+          esc((n.actor_name ? n.actor_name + ' ' : '') + (n.message || 'Notification')) +
+          '</b><div class="muted">' + esc(n.created_at ? timeAgo(new Date(n.created_at).getTime()) : '') + '</div></span>';
+        return target ? '<a class="list-item" href="' + target + '" style="display:flex;text-decoration:none;color:inherit">' + content + '</a>' : '<div class="list-item">' + content + '</div>';
+      }).join('') || '<div class="empty">No notifications yet.</div>';
+    }).catch(function (e) {
+      document.getElementById('notifs').innerHTML = '<div class="empty">Could not load notifications. ' + esc(e.message) + '</div>';
+    });
   </script>
 </body>
 </html>
